@@ -149,3 +149,45 @@ select public.delete_my_account();
 reset role;
 select pg_temp.ok(not exists (select 1 from public.kitchens where id = :'k') and not exists (select 1 from public.sections where kitchen_id = :'k'), 'a kitchen with no cook left is deleted');
 select pg_temp.ok((select count(*) from auth.users) = 2 and (select count(*) from public.people) = 2, 'deleted accounts are gone, others stay');
+
+-- Invites. Zoe cooks in her own kitchen. Gus has none.
+create function pg_temp.fails(statement text) returns text language plpgsql as $$
+begin execute statement; return 'nothing'; exception when others then return sqlstate; end $$;
+select pg_temp.be(:zoe);
+select public.make_invite(:'z', 'guest') as guest_code \gset
+select public.make_invite(:'z', 'cook') as cook_code \gset
+select pg_temp.ok(:'guest_code' ~ '^[2-9A-HJ-NP-Z]{10}$' and :'guest_code' <> :'cook_code', 'an invite gets its own code');
+select pg_temp.ok(pg_temp.refused('select * from public.invites'), 'nobody reads the list of invites, not even its cook');
+select pg_temp.ok(pg_temp.fails(format('select public.accept_invite(%L)', :'guest_code')) = 'IN002', 'a cook cannot join their own kitchen as a guest');
+select pg_temp.be(:gus);
+select pg_temp.ok(pg_temp.refused(format('select public.make_invite(%L, ''cook'')', :'z')), 'a stranger cannot make an invite');
+select pg_temp.ok((select kitchen_name || invited_by || as_role from public.look_at_invite(:'guest_code')) = 'ZoeZoeguest', 'an invite says whose kitchen it is and which role');
+select pg_temp.ok((select count(*) from public.kitchens) = 0, 'looking at an invite does not open the kitchen');
+select pg_temp.ok(public.accept_invite(:'guest_code') = :'z', 'a guest joins');
+select pg_temp.ok((select count(*) from public.recipes) = 1 and (select name from public.kitchens) = 'Zoe', 'and sees the recipes');
+select pg_temp.ok(pg_temp.refused('update public.recipes set name = ''x'''), 'but cannot change them');
+select pg_temp.ok(pg_temp.refused(format('select public.make_invite(%L, ''guest'')', :'z')), 'and cannot invite others');
+select pg_temp.ok(pg_temp.fails(format('select public.look_at_invite(%L)', :'guest_code')) = 'IN001', 'an invite works once');
+select pg_temp.ok(pg_temp.refused(format('delete from public.memberships where person_id = %L', :zoe)), 'a guest cannot remove the cook');
+select pg_temp.be(:zoe);
+select pg_temp.ok((select count(*) from public.memberships) = 2, 'the cook sees the new guest');
+select pg_temp.ok(pg_temp.refused(format('delete from public.memberships where person_id = %L', :zoe)), 'a cook cannot leave the kitchen without one');
+delete from public.memberships where person_id = :gus;
+select pg_temp.be(:gus);
+select pg_temp.ok((select count(*) from public.recipes) = 0, 'a removed guest sees nothing');
+select public.create_kitchen('Gus') as g \gset
+select pg_temp.ok(pg_temp.fails(format('select public.accept_invite(%L)', :'cook_code')) = 'IN003', 'someone with a kitchen cannot join another as a cook');
+select public.delete_my_account();
+reset role;
+insert into auth.users (id, email) values (:gus, 'gus@example.com');
+select pg_temp.be(:gus);
+select pg_temp.ok(public.accept_invite(:'cook_code') = :'z', 'and their failed try did not use the invite up');
+update public.recipes set name = 'French toast';
+select pg_temp.ok((select name from public.recipes) = 'French toast', 'an invited cook can change recipes');
+select public.make_invite(:'z', 'guest') as late_code \gset
+reset role;
+update public.invites set expires_at = now() where code = :'late_code';
+select pg_temp.be(:zoe);
+select pg_temp.ok(pg_temp.fails(format('select public.accept_invite(%L)', :'late_code')) = 'IN001', 'an invite runs out');
+select pg_temp.be(null);
+select pg_temp.ok(pg_temp.refused(format('select public.look_at_invite(%L)', :'late_code')), 'signed-out visitors cannot look at invites');

@@ -1,26 +1,54 @@
-import { ScrollView, View } from 'react-native';
+import { router } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { countOf } from '../src/data/recipes';
+import { useSession } from '../src/session';
 import { color } from '../src/theme';
-import { Logo } from '../src/ui/art';
-import { FolderLabel, Text, Title } from '../src/ui/kit';
+import { Icon, Logo } from '../src/ui/art';
+import { DishCircle } from '../src/ui/dish-photo';
+import { Button, FolderLabel, RoundButton, Text, Title } from '../src/ui/kit';
 import { NAV_SPACE, NavBar } from '../src/ui/nav';
 
 export default function Friends() {
+  const { kitchen, visiting } = useSession();
   const inset = useSafeAreaInsets();
+  const some = visiting.length > 0;
   return (
-    <View style={{ flex: 1, backgroundColor: color.cream }}>
+    <View style={styles.fill}>
       <ScrollView contentContainerStyle={{ paddingBottom: NAV_SPACE }} bounces={false}>
         <View style={{ backgroundColor: color.sage, paddingTop: Math.max(inset.top, 20) + 14 }}>
-          <Title size={27} tint={color.paper} style={{ paddingHorizontal: 20 }}>Friends’ kitchens</Title>
-          <View style={{ alignItems: 'center', paddingVertical: 30 }}><Logo size={170} /></View>
-          <FolderLabel>What’s cooking</FolderLabel>
+          <View style={styles.top}>
+            <Title size={27} tint={color.paper} style={{ flexShrink: 1 }}>Friends’ kitchens</Title>
+            {/* Settings normally open from your own kitchen. */}
+            {!kitchen && <RoundButton icon="person" label="You and settings" fill={color.cream} onPress={() => router.push('/settings')} />}
+          </View>
+          {some ? <View style={{ height: 22 }} /> : <View style={{ alignItems: 'center', paddingVertical: 30 }}><Logo size={170} /></View>}
+          <FolderLabel>{some ? 'Kitchens' : 'What’s cooking'}</FolderLabel>
         </View>
-        <View style={{ padding: 20, gap: 10 }}>
-          <Title>Quiet in here.</Title>
-          <Text size={18}>When a friend invites you to their kitchen, what they cook shows up here.</Text>
+        <View style={styles.body}>
+          {some ? visiting.map((k) => (
+            <Pressable key={k.id} accessibilityRole="button" accessibilityLabel={`${k.name}, ${countOf(k.recipes.length)}`} onPress={() => router.push({ pathname: '/visit', params: { id: k.id } })} style={styles.kitchen}>
+              <DishCircle photo={k.recipes.find((r) => r.photo)?.photo ?? null} size={62} />
+              <View style={{ flex: 1 }}><Text size={20} weight="heavy">{k.name}</Text><Text size={16} tint={color.deepSage}>You’re a guest. {countOf(k.recipes.length)}</Text></View>
+              <Icon name="next" size={20} />
+            </Pressable>
+          )) : (
+            <>
+              <Title>Quiet in here.</Title>
+              <Text size={18}>When a friend invites you to their kitchen, it shows up here.</Text>
+            </>
+          )}
+          <Button kind={some ? 'quiet' : 'main'} label="I have an invite" onPress={() => router.push('/join')} />
         </View>
       </ScrollView>
       <NavBar at="friends" />
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1, backgroundColor: color.cream },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 20 },
+  body: { padding: 20, gap: 12 },
+  kitchen: { minHeight: 92, padding: 14, borderRadius: 22, backgroundColor: color.paper, borderWidth: 1, borderColor: color.line, flexDirection: 'row', alignItems: 'center', gap: 14 },
+});

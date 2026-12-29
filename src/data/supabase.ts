@@ -5,7 +5,7 @@ import * as Crypto from 'expo-crypto';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { tidy } from './sections';
-import { AppError, type Backend, type Credit, type Ingredient, type Problem, type RecipeDraft, type SectionColor } from './types';
+import { AppError, type Backend, type Credit, type Ingredient, type Invite, type Kitchen, type Problem, type RecipeDraft, type Role, type SectionColor } from './types';
 
 function fail(error: AuthError | PostgrestError, otherwise: Problem = 'unknown'): never {
   const status = 'status' in error ? error.status : undefined;
@@ -14,7 +14,8 @@ function fail(error: AuthError | PostgrestError, otherwise: Problem = 'unknown')
   }
   if (error.code === 'invalid_credentials') throw new AppError('wrong-login');
   if (error.code === 'user_already_exists' || error.code === 'email_exists') throw new AppError('email-taken');
-  throw new AppError(otherwise);
+  const invite = ({ IN001: 'invite-over', IN002: 'already-in', IN003: 'has-kitchen' } as const)[error.code ?? ''];
+  throw new AppError(invite ?? otherwise);
 }
 
 type RecipeRow = {
@@ -26,6 +27,17 @@ type KitchenRow = {
   id: string; name: string; recipes: RecipeRow[];
   sections: { id: string; name: string; color: SectionColor; position: number }[];
 };
+
+const kitchenFrom = (kitchen: KitchenRow, links: Map<string, string>): Kitchen => ({
+  id: kitchen.id,
+  name: kitchen.name,
+  sections: [...kitchen.sections].sort((a, b) => a.position - b.position).map(({ id, name, color }) => ({ id, name, color })),
+  recipes: [...kitchen.recipes].sort((a, b) => b.created_at.localeCompare(a.created_at)).map((r) => ({
+    id: r.id, name: r.name, total: r.total_minutes, prep: r.prep_minutes, serves: r.serves,
+    stove: r.stove, oven: r.oven, pots: r.pots, ovenF: r.oven_f, ingredients: r.ingredients, steps: r.steps,
+    credit: r.credit, photo: (r.photo_path && links.get(r.photo_path)) || null, addedAt: r.created_at, lastMade: r.last_made, sectionIds: r.recipe_sections.map((s) => s.section_id),
+  })),
+});
 
 const recipeRow = (r: RecipeDraft) => ({
   name: r.name, total_minutes: r.total, prep_minutes: r.prep, serves: r.serves,
@@ -75,36 +87,26 @@ export function supabaseBackend(url: string, key: string): Backend {
     async load() {
       const { data: { session }, error } = await db.auth.getSession();
       if (error) fail(error);
-      if (!session) return { person: null, kitchen: null };
-      const [person, membership] = await Promise.all([
+      if (!session) return { person: null, kitchen: null, visiting: [] };
+      const [person, memberships] = await Promise.all([
         db.from('people').select('name, photo_path').eq('id', session.user.id).single<{ name: string; photo_path: string | null }>(),
         db.from('memberships')
-          .select('kitchens(id, name, sections(id, name, color, position), recipes(id, name, total_minutes, prep_minutes, serves, stove, oven, pots, oven_f, ingredients, steps, credit, created_at, last_made, photo_path, recipe_sections(section_id)))')
-          .eq('person_id', session.user.id).eq('role', 'cook')
-          .maybeSingle<{ kitchens: KitchenRow }>(),
+          .select('role, kitchens(id, name, sections(id, name, color, position), recipes(id, name, total_minutes, prep_minutes, serves, stove, oven, pots, oven_f, ingredients, steps, credit, created_at, last_made, photo_path, recipe_sections(section_id)))')
+          .eq('person_id', session.user.id).order('created_at')
+          .returns<{ role: Role; kitchens: KitchenRow }[]>(),
       ]);
       if (person.error) fail(person.error);
-      if (membership.error) fail(membership.error);
-      const kitchen = membership.data?.kitchens;
-      const mine = person.data.photo_path;
+      if (memberships.error) fail(memberships.error);
+      const face = person.data.photo_path;
       const [links, faces] = await Promise.all([
-        photoLinks('dish-photos', kitchen?.recipes.flatMap((r) => r.photo_path ?? []) ?? []),
-        photoLinks('profile-photos', mine ? [mine] : []),
+        photoLinks('dish-photos', memberships.data.flatMap((m) => m.kitchens.recipes.flatMap((r) => r.photo_path ?? []))),
+        photoLinks('profile-photos', face ? [face] : []),
       ]);
+      const mine = memberships.data.find((m) => m.role === 'cook');
       return {
-        person: { id: session.user.id, name: person.data.name, email: session.user.email ?? '', photo: (mine && faces.get(mine)) || null },
-        kitchen: kitchen
-          ? {
-              id: kitchen.id,
-              name: kitchen.name,
-              sections: [...kitchen.sections].sort((a, b) => a.position - b.position).map(({ id, name, color }) => ({ id, name, color })),
-              recipes: [...kitchen.recipes].sort((a, b) => b.created_at.localeCompare(a.created_at)).map((r) => ({
-                id: r.id, name: r.name, total: r.total_minutes, prep: r.prep_minutes, serves: r.serves,
-                stove: r.stove, oven: r.oven, pots: r.pots, ovenF: r.oven_f, ingredients: r.ingredients, steps: r.steps,
-                credit: r.credit, photo: (r.photo_path && links.get(r.photo_path)) || null, addedAt: r.created_at, lastMade: r.last_made, sectionIds: r.recipe_sections.map((s) => s.section_id),
-              })),
-            }
-          : null,
+        person: { id: session.user.id, name: person.data.name, email: session.user.email ?? '', photo: (face && faces.get(face)) || null },
+        kitchen: mine ? kitchenFrom(mine.kitchens, links) : null,
+        visiting: memberships.data.filter((m) => m.role === 'guest').map((m) => kitchenFrom(m.kitchens, links)),
       };
     },
 
@@ -242,6 +244,31 @@ export function supabaseBackend(url: string, key: string): Backend {
     },
     async undoCooked(cookedId) {
       check(await db.from('cooked').delete().eq('id', cookedId));
+    },
+
+    async people(kitchenId) {
+      const { data, error } = await db.from('memberships').select('role, people(id, name)').eq('kitchen_id', kitchenId).order('created_at')
+        .returns<{ role: Role; people: { id: string; name: string } }[]>();
+      if (error) fail(error);
+      return data.map((m) => ({ ...m.people, role: m.role }));
+    },
+    async makeInvite(kitchenId, role) {
+      const { data, error } = await db.rpc('make_invite', { kitchen: kitchenId, as_role: role });
+      if (error) fail(error);
+      return data as string;
+    },
+    async lookAtInvite(code) {
+      const { data, error } = await db.rpc('look_at_invite', { invite_code: code }).single<{ kitchen_name: string; invited_by: string; as_role: Role }>();
+      if (error) fail(error);
+      return { kitchen: data.kitchen_name, from: data.invited_by, role: data.as_role } satisfies Invite;
+    },
+    async acceptInvite(code) {
+      const { data, error } = await db.rpc('accept_invite', { invite_code: code });
+      if (error) fail(error);
+      return data as string;
+    },
+    async removeGuest(kitchenId, personId) {
+      check(await db.from('memberships').delete().eq('kitchen_id', kitchenId).eq('person_id', personId));
     },
   };
 }

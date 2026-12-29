@@ -19,7 +19,7 @@ const Context = createContext<Session | null>(null);
 export const problemOf = (e: unknown): Problem => (e instanceof AppError ? e.problem : 'unknown');
 
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const [snapshot, setSnapshot] = useState<Snapshot>({ person: null, kitchen: null });
+  const [snapshot, setSnapshot] = useState<Snapshot>({ person: null, kitchen: null, visiting: [] });
   const [ready, setReady] = useState(false);
   const [loadProblem, setLoadProblem] = useState<Problem | null>(null);
 

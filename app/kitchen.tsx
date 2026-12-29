@@ -1,15 +1,15 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { countOf } from '../src/data/recipes';
 import { withColors } from '../src/data/sections';
-import { STARTER_SECTIONS, type Recipe, type SectionColor } from '../src/data/types';
+import { STARTER_SECTIONS } from '../src/data/types';
 import { useSession, useTask } from '../src/session';
 import { color } from '../src/theme';
 import { Logo } from '../src/ui/art';
-import { DishCircle } from '../src/ui/dish-photo';
 import { Button, FolderLabel, Notice, Pill, RoundButton, Text, TextLink, Title } from '../src/ui/kit';
+import { DishCard } from '../src/ui/dish-card';
 import { NAV_SPACE, NavBar } from '../src/ui/nav';
 import { SectionStrip } from '../src/ui/section-strip';
 import { words } from '../src/ui/words';
@@ -27,7 +27,10 @@ export default function KitchenScreen() {
   const settings = (
     <View style={[styles.settings, { top }]}>
       <RoundButton icon="person" label="You and settings" fill={color.cream} onPress={() => router.push('/settings')} />
-      {!fresh && <RoundButton icon="search" label="Search our recipes" fill={color.cream} onPress={() => router.push('/search')} />}
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        {!fresh && <RoundButton icon="search" label="Search our recipes" fill={color.cream} onPress={() => router.push('/search')} />}
+        <RoundButton icon="dots" label="Share our kitchen" fill={color.cream} onPress={() => router.push('/share')} />
+      </View>
     </View>
   );
 
@@ -77,21 +80,6 @@ export default function KitchenScreen() {
   );
 }
 
-function DishCard({ recipe, tint }: { recipe: Recipe; tint?: SectionColor }) {
-  return (
-    <Pressable
-      accessibilityRole="button" accessibilityLabel={[recipe.name, recipe.total && countOf(recipe.total, 'minute')].filter(Boolean).join(', ')}
-      onPress={() => router.push({ pathname: '/recipe', params: { id: recipe.id } })} style={styles.dish}
-    >
-      <View style={styles.dishTop}>
-        <DishCircle photo={recipe.photo} tint={tint} size={62} />
-        {recipe.total && <Text size={16} weight="bold" tint={color.deepSage} style={{ flexShrink: 1 }}>{recipe.total} min</Text>}
-      </View>
-      <Text weight="heavy" numberOfLines={3}>{recipe.name}</Text>
-    </Pressable>
-  );
-}
-
 function PickSections() {
   const { backend, kitchen, refresh } = useSession();
   const { busy, problem, run } = useTask();
@@ -130,7 +118,5 @@ const styles = StyleSheet.create({
   body: { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, gap: 12 },
   count: { paddingHorizontal: 20, paddingTop: 6, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12 },
   pair: { justifyContent: 'space-between', paddingHorizontal: 14, marginBottom: 10 },
-  dish: { width: '48.4%', minHeight: 132, padding: 12, borderRadius: 20, backgroundColor: color.paper, borderWidth: 1, borderColor: color.line, justifyContent: 'space-between', gap: 10 },
-  dishTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
 });

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { search, type Hit } from '../src/data/search';
-import type { Section } from '../src/data/types';
+import type { Kitchen } from '../src/data/types';
 import { useSession } from '../src/session';
 import { color, font } from '../src/theme';
 import { Icon } from '../src/ui/art';
@@ -12,11 +12,13 @@ import { Button, goBack, RoundButton, Text, Title } from '../src/ui/kit';
 import { TwoTabs } from '../src/ui/section-strip';
 
 export default function Search() {
-  const kitchen = useSession().kitchen!;
+  const { visiting, ...session } = useSession();
+  const kitchen = session.kitchen!;
   const inset = useSafeAreaInsets();
   const [typed, setTyped] = useState('');
   const [tab, setTab] = useState<'ours' | 'friends'>('ours');
-  const hits = tab === 'ours' ? search(kitchen, typed) : [];
+  const hits = (tab === 'ours' ? [kitchen] : visiting).flatMap((k) => search(k, typed).map((hit) => ({ hit, k })));
+  const noFriends = tab === 'friends' && visiting.length === 0;
   return (
     <View style={styles.fill}>
       <View style={[styles.header, { paddingTop: Math.max(inset.top, 20) + 8 }]}>
@@ -30,13 +32,13 @@ export default function Search() {
         <TwoTabs tabs={[['ours', 'Our recipes'], ['friends', 'Friends’ kitchens']]} at={tab} onPick={setTab} />
       </View>
       <FlatList
-        data={hits} keyExtractor={(h) => h.recipe.id} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
+        data={hits} keyExtractor={({ hit }) => hit.recipe.id} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
         contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 6, paddingBottom: Math.max(inset.bottom, 20) }}
-        renderItem={({ item }) => <Row hit={item} sections={kitchen.sections.filter((s) => item.recipe.sectionIds.includes(s.id))} />}
+        renderItem={({ item }) => <Row hit={item.hit} kitchen={item.k} visiting={tab === 'friends'} />}
         ListEmptyComponent={
           <View accessibilityLiveRegion="polite" style={styles.none}>
-            <Title>{tab === 'friends' ? 'No friends’ kitchens yet.' : 'Nothing here yet.'}</Title>
-            <Text size={18}>{tab === 'friends' ? 'Once a friend invites you to theirs, you can search it here.' : typed.trim() ? 'Try another word, or add the dish yourself.' : 'Add a dish and you can find it here.'}</Text>
+            <Title>{noFriends ? 'No friends’ kitchens yet.' : 'Nothing here yet.'}</Title>
+            <Text size={18}>{noFriends ? 'Once a friend invites you to theirs, you can search it here.' : tab === 'friends' ? 'Try another word.' : typed.trim() ? 'Try another word, or add the dish yourself.' : 'Add a dish and you can find it here.'}</Text>
             {tab === 'ours' && <Button label="Add a dish" onPress={() => router.push('/add')} />}
           </View>
         }
@@ -45,10 +47,11 @@ export default function Search() {
   );
 }
 
-function Row({ hit: { recipe, through }, sections }: { hit: Hit; sections: Section[] }) {
-  const about = [through ? `Has ${through.toLowerCase()}` : sections.map((s) => s.name).join(', '), recipe.total && `${recipe.total} min`].filter(Boolean).join(', ');
+function Row({ hit: { recipe, through }, kitchen, visiting }: { hit: Hit; kitchen: Kitchen; visiting: boolean }) {
+  const sections = kitchen.sections.filter((s) => recipe.sectionIds.includes(s.id));
+  const about = [visiting && kitchen.name, through ? `Has ${through.toLowerCase()}` : sections.map((s) => s.name).join(', '), recipe.total && `${recipe.total} min`].filter(Boolean).join(', ');
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={[recipe.name, about].filter(Boolean).join('. ')} onPress={() => router.push({ pathname: '/recipe', params: { id: recipe.id } })} style={styles.row}>
+    <Pressable accessibilityRole="button" accessibilityLabel={[recipe.name, about].filter(Boolean).join('. ')} onPress={() => router.push({ pathname: '/recipe', params: { id: recipe.id, visiting: visiting ? kitchen.id : undefined } })} style={styles.row}>
       <DishCircle photo={recipe.photo} tint={sections[0]?.color} size={74} />
       <View style={{ flex: 1, gap: 3 }}>
         <Text size={19} weight="heavy">{recipe.name}</Text>

@@ -41,7 +41,7 @@ export function RoundButton({ icon, label, onPress, tint = color.forest, fill = 
   );
 }
 
-export function goBack(fallback: '/sign-up' | '/log-in' | '/kitchen' | '/sections' | '/settings') {
+export function goBack(fallback: '/sign-up' | '/log-in' | '/kitchen' | '/sections' | '/settings' | '/friends' | '/name-kitchen' | '/who') {
   if (router.canGoBack()) router.back();
   else router.replace(fallback);
 }

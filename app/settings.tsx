@@ -19,7 +19,7 @@ export default function Settings() {
     </Pressable>
   );
   return (
-    <Screen title="Settings" back={() => goBack('/kitchen')} tab="You">
+    <Screen title="Settings" back={() => goBack(kitchen ? '/kitchen' : '/friends')} tab="You">
       <Pressable accessibilityRole="button" accessibilityLabel={`${person!.name || 'You'}, photo and name`} disabled={busy} onPress={() => router.push('/about-you')}>
       <Card style={styles.me}>
         <Face name={person!.name} photo={person!.photo} size={56} />
@@ -33,8 +33,13 @@ export default function Settings() {
       </Pressable>
       <Text size={18} weight="heavy" accessibilityRole="header">Our kitchen</Text>
       <Card>
-        {row('Name', () => router.push('/name-kitchen'), kitchen!.name)}
-        {row('Sections', () => router.push('/sections'), String(kitchen!.sections.length), true)}
+        {kitchen ? (
+          <>
+            {row('Name', () => router.push('/name-kitchen'), kitchen.name)}
+            {row('Who’s in it', () => router.push('/who'))}
+            {row('Sections', () => router.push('/sections'), String(kitchen.sections.length), true)}
+          </>
+        ) : row('Name your kitchen', () => router.push('/name-kitchen'), undefined, true)}
       </Card>
       <Text size={18} weight="heavy" accessibilityRole="header">Account and privacy</Text>
       <Card>

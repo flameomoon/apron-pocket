@@ -34,7 +34,7 @@ export default function Cooked() {
       }
     >
       <Text size={18}>Everyone in {kitchen!.name} will see it, guests included.</Text>
-      <Notice>Friends’ kitchens isn’t built yet. If you share this, it shows up there once it is.</Notice>
+      <Notice>Friends can’t see what you’ve cooked yet. If you share this, it shows up for them once that part is built.</Notice>
     </Screen>
   );
 }

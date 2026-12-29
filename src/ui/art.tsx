@@ -11,6 +11,7 @@ const paths = {
   next: 'M9 5l7 7-7 7',
   check: 'M5 12.5l4.5 4.5L19 7.5',
   plus: 'M12 5v14M5 12h14',
+  dots: 'M5 12h.01M12 12h.01M19 12h.01',
   alert: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 7.5v5.5M12 16.4v.1',
   mail: 'M3.5 6h17v12.5h-17zM4 6.5l8 6.5 8-6.5',
   person: 'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4.5 20.5c0-4.2 3.3-6.5 7.5-6.5s7.5 2.3 7.5 6.5',
@@ -52,7 +53,7 @@ export function Icon({ name, size = 24, tint = color.forest, thickness = 2.2, sq
       <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
         {name === 'apple'
           ? <Path d={APPLE} fill={tint} />
-          : <Path d={paths[name]} stroke={tint} strokeWidth={thickness} strokeLinecap={square ? 'butt' : 'round'} strokeLinejoin={square ? 'miter' : 'round'} />}
+          : <Path d={paths[name]} stroke={tint} strokeWidth={name === 'dots' ? 4 : thickness} strokeLinecap={square ? 'butt' : 'round'} strokeLinejoin={square ? 'miter' : 'round'} />}
       </Svg>
     </View>
   );

@@ -8,7 +8,7 @@ import { Icon } from './art';
 import { Text } from './kit';
 
 /** The folder tabs across the top of the kitchen: All, each section, then a plus. */
-export function SectionStrip({ sections, picked, onPick }: { sections: Section[]; picked: string | null; onPick(id: string | null): void }) {
+export function SectionStrip({ sections, picked, onPick, fixed }: { /** Hides the plus, for a kitchen you can only look at. */ fixed?: boolean; sections: Section[]; picked: string | null; onPick(id: string | null): void }) {
   const strip = useRef<ScrollViewInstance>(null);
   const [places, setPlaces] = useState<Record<string, number>>({});
   const place = picked === null ? 0 : places[picked];
@@ -18,7 +18,7 @@ export function SectionStrip({ sections, picked, onPick }: { sections: Section[]
     <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={styles.strip}>
       <Tab first label="All" fill={color.cream} selected={picked === null} onPress={() => onPick(null)} />
       {sections.map((s) => <Tab key={s.id} label={s.name} fill={folder[s.color].fill} selected={picked === s.id} onPress={() => onPick(s.id)} onPlace={(x) => setPlaces((now) => (now[s.id] === x ? now : { ...now, [s.id]: x }))} />)}
-      <Tab label="Add a section" plus fill={color.paper} onPress={() => router.push('/new-section')} />
+      {!fixed && <Tab label="Add a section" plus fill={color.paper} onPress={() => router.push('/new-section')} />}
     </ScrollView>
   );
 }

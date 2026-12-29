@@ -10,14 +10,14 @@ import { Icon, Logo } from '../src/ui/art';
 import { Button, Screen, Text, Title } from '../src/ui/kit';
 
 export default function Splash() {
-  const { person, kitchen, loadProblem, refresh } = useSession();
+  const { person, kitchen, visiting, loadProblem, refresh } = useSession();
   const { busy, run } = useTask();
   const inset = useSafeAreaInsets();
   const focused = useIsFocused();
 
   // Signing in or out drops people back here. The screens they may open change in the same moment,
   // so moving on waits one tick for those screens to exist.
-  const next = loadProblem || !person ? null : kitchen ? '/kitchen' : '/name-kitchen';
+  const next = loadProblem || !person ? null : kitchen ? '/kitchen' : visiting.length ? '/friends' : '/name-kitchen';
   useEffect(() => {
     if (!focused || !next) return;
     const timer = setTimeout(() => router.replace(next));

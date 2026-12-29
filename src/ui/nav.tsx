@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSession } from '../session';
 import { color } from '../theme';
 import { Icon } from './art';
 import { Text } from './kit';
@@ -9,9 +10,11 @@ export const NAV_SPACE = 128;
 
 export function NavBar({ at, into }: { at: 'kitchen' | 'friends'; /** The section that's open, so a new recipe goes there. */ into?: string }) {
   const inset = useSafeAreaInsets();
+  // A guest who hasn't named a kitchen yet is asked to before going to their own recipes.
+  const { kitchen } = useSession();
   const tab = (to: 'kitchen' | 'friends', label: string, icon: 'pot' | 'friends') => (
     <Pressable
-      accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: at === to }} onPress={() => router.replace(`/${to}`)}
+      accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: at === to }} onPress={() => (to === 'kitchen' && !kitchen ? router.push('/name-kitchen') : router.replace(`/${to}`))}
       style={[styles.tab, at === to && { backgroundColor: color.paper }]}
     >
       <Icon name={icon} />
@@ -21,7 +24,7 @@ export function NavBar({ at, into }: { at: 'kitchen' | 'friends'; /** The sectio
   return (
     <View accessibilityRole="tablist" style={[styles.bar, { bottom: Math.max(inset.bottom, 18) }]}>
       {tab('kitchen', 'Our recipes', 'pot')}
-      <Pressable accessibilityRole="button" accessibilityLabel="Add a dish" onPress={() => router.push({ pathname: '/add', params: { into } })} style={styles.plus}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Add a dish" onPress={() => (kitchen ? router.push({ pathname: '/add', params: { into } }) : router.push('/name-kitchen'))} style={styles.plus}>
         <Icon name="plus" size={42} thickness={4} square tint={color.paper} />
       </Pressable>
       {tab('friends', 'Friends’ kitchens', 'friends')}

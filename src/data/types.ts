@@ -27,9 +27,15 @@ export type Recipe = RecipeDraft & { id: string; sectionIds: string[]; addedAt: 
 
 export type Kitchen = { id: string; name: string; sections: Section[]; recipes: Recipe[] };
 export type Person = { id: string; name: string; email: string; /** Like a recipe's photo: a picture just picked, or a link to the saved one. */ photo: string | null };
-export type Snapshot = { person: Person | null; kitchen: Kitchen | null };
+/** `kitchen` is the one this person cooks in. `visiting` are the friends' kitchens where they are a guest. */
+export type Snapshot = { person: Person | null; kitchen: Kitchen | null; visiting: Kitchen[] };
 
-export type Problem = 'wrong-login' | 'email-taken' | 'provider-unfinished' | 'link-expired' | 'section-exists' | 'offline' | 'unknown';
+/** A Cook adds and edits. A Guest sees everything and changes nothing. */
+export type Role = 'cook' | 'guest';
+export type Member = { id: string; name: string; role: Role };
+export type Invite = { kitchen: string; from: string; role: Role };
+
+export type Problem = 'wrong-login' | 'email-taken' | 'provider-unfinished' | 'link-expired' | 'section-exists' | 'invite-over' | 'already-in' | 'has-kitchen' | 'offline' | 'unknown';
 export class AppError extends Error {
   constructor(readonly problem: Problem) { super(problem); }
 }
@@ -65,4 +71,13 @@ export interface Backend {
   cookedIt(recipeId: string): Promise<string>;
   shareCooked(cookedId: string): Promise<void>;
   undoCooked(cookedId: string): Promise<void>;
+  /** Everyone in a kitchen. Only its cooks can ask. */
+  people(kitchenId: string): Promise<Member[]>;
+  /** Returns a code that lets one person in within 7 days. */
+  makeInvite(kitchenId: string, role: Role): Promise<string>;
+  lookAtInvite(code: string): Promise<Invite>;
+  /** Returns the id of the kitchen just joined. */
+  acceptInvite(code: string): Promise<string>;
+  /** Takes a guest out of a kitchen. A guest can also leave with their own id. */
+  removeGuest(kitchenId: string, personId: string): Promise<void>;
 }
