@@ -13,6 +13,19 @@ npm run web
 
 With no server connected, the app runs in preview mode. Everything stays on your device, and passwords aren't stored or checked. To connect a server, copy `.env.example` to `.env.local` and fill it in. Never commit that file, because this repository is public.
 
+## Run it in Xcode's simulator
+
+You need a Mac with Xcode and an iOS simulator installed, and [CocoaPods](https://cocoapods.org).
+
+```bash
+npm install
+npm run xcode
+```
+
+This makes the Xcode project in `ios/` and opens it. Pick an iPhone simulator at the top and press Run (▶). The first build takes several minutes. Keep the Terminal window that Xcode opens running, because it sends the app its code. No Apple developer account is needed for a simulator.
+
+`npm run ios` does the same without opening Xcode. The `ios/` folder is generated, so change `app.json` instead of editing it, and run `npm run xcode` again after adding a package or changing `app.json`. The simulator has no camera.
+
 ## Check it
 
 ```bash
