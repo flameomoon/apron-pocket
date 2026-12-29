@@ -22,7 +22,7 @@ export function NavBar({ at, into }: { at: 'kitchen' | 'friends'; /** The sectio
     <View accessibilityRole="tablist" style={[styles.bar, { bottom: Math.max(inset.bottom, 18) }]}>
       {tab('kitchen', 'Our recipes', 'pot')}
       <Pressable accessibilityRole="button" accessibilityLabel="Add a dish" onPress={() => router.push({ pathname: '/add', params: { into } })} style={styles.plus}>
-        <Icon name="plus" size={40} thickness={4} tint={color.paper} />
+        <Icon name="plus" size={42} thickness={4} square tint={color.paper} />
       </Pressable>
       {tab('friends', 'Friends’ kitchens', 'friends')}
     </View>

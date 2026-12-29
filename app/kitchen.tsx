@@ -7,7 +7,7 @@ import { withColors } from '../src/data/sections';
 import { STARTER_SECTIONS, type Recipe, type SectionColor } from '../src/data/types';
 import { useSession, useTask } from '../src/session';
 import { color, folder } from '../src/theme';
-import { Hero, Icon, Logo } from '../src/ui/art';
+import { Icon, Logo } from '../src/ui/art';
 import { Button, FolderLabel, Notice, Pill, RoundButton, Text, TextLink, Title } from '../src/ui/kit';
 import { NAV_SPACE, NavBar } from '../src/ui/nav';
 import { SectionStrip } from '../src/ui/section-strip';
@@ -47,8 +47,7 @@ export default function KitchenScreen() {
           renderItem={({ item }) => <DishCard recipe={item} tint={kitchen.sections.find((s) => item.sectionIds.includes(s.id))?.color} />}
           ListHeaderComponent={
             <>
-              <Hero height={240} />
-              <View style={[styles.green, styles.lifted]}>
+              <View style={styles.green}>
                 <View style={styles.names}>
                   <Title size={27} tint={color.paper}>{kitchen.name}</Title>
                   <Text size={19} weight="bold" tint={color.paper}>What’s for dinner?</Text>
@@ -122,8 +121,7 @@ function PickSections() {
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: color.cream },
   green: { backgroundColor: color.sage },
-  lifted: { marginTop: -38, borderTopLeftRadius: 26, borderTopRightRadius: 26, overflow: 'hidden' },
-  names: { paddingHorizontal: 20, paddingTop: 22, paddingBottom: 18, gap: 4 },
+  names: { minHeight: 296, justifyContent: 'flex-end', paddingHorizontal: 20, paddingTop: 120, paddingBottom: 18, gap: 4 },
   freshTitle: { textAlign: 'center', paddingHorizontal: 66, paddingTop: 6 },
   logo: { alignItems: 'center', paddingVertical: 8 },
   settings: { position: 'absolute', left: 16 },
