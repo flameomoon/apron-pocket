@@ -51,6 +51,12 @@ select pg_temp.ok(pg_temp.bad('update public.recipes set ingredients = ''[{"name
 select pg_temp.ok(pg_temp.bad('update public.recipes set ingredients = ''[{"name":"Salt"}]'''), 'an ingredient with missing parts is refused');
 select pg_temp.ok(pg_temp.bad('update public.recipes set ingredients = ''{}'''), 'ingredients must be a list');
 select pg_temp.ok(pg_temp.bad(format('insert into public.recipes (kitchen_id, name, credit) values (%L, ''x'', ''{"from":"website","name":"x","url":"javascript:alert(1)"}'')', :'k')), 'credit can only be a web link');
+select public.cooked_it(:'r') as c1 \gset
+select pg_temp.ok((select last_made is not null from public.recipes), 'cooking a recipe sets its last made date');
+select public.cooked_it(:'r') as c2 \gset
+update public.cooked set shared = true where id = :'c2';
+select pg_temp.ok(pg_temp.refused('update public.recipes set last_made = now()'), 'nobody can set the last made date directly');
+select pg_temp.ok(pg_temp.refused('update public.cooked set cooked_at = now()'), 'nobody can change when it was cooked');
 
 reset role;
 insert into public.memberships (kitchen_id, person_id, role) values (:'k', :ben, 'cook'), (:'k', :gus, 'guest');
@@ -65,12 +71,17 @@ select pg_temp.ok(pg_temp.refused('update public.kitchens set name = ''x'''), 'g
 select pg_temp.ok(pg_temp.refused('update public.memberships set role = ''cook'''), 'guest cannot become a cook');
 
 select pg_temp.ok((select count(*) from public.recipes) = 1 and (select count(*) from public.recipe_sections) = 1, 'guest sees recipes');
+select pg_temp.ok((select count(*) from public.cooked) = 1 and (select last_made is not null from public.recipes), 'guest sees only shared dinners, and the last made date');
+select pg_temp.ok(pg_temp.refused(format('select public.cooked_it(%L)', :'r')), 'guest cannot say it was cooked');
+select pg_temp.ok(pg_temp.refused('update public.cooked set shared = false'), 'guest cannot take a shared dinner back');
+select pg_temp.ok(pg_temp.refused('delete from public.cooked'), 'guest cannot undo a dinner');
 select pg_temp.ok(pg_temp.refused(format('insert into public.recipes (kitchen_id, name) values (%L, ''Mine'')', :'k')), 'guest cannot add a recipe');
 select pg_temp.ok(pg_temp.refused('update public.recipes set name = ''x'''), 'guest cannot change a recipe');
 select pg_temp.ok(pg_temp.refused('delete from public.recipes'), 'guest cannot remove a recipe');
 select pg_temp.ok(pg_temp.refused(format('select public.set_recipe_sections(%L, ''{}'')', :'r')), 'guest cannot move a recipe');
 
 select pg_temp.be(:zoe);
+select pg_temp.ok((select count(*) from public.cooked) = 0 and pg_temp.refused(format('select public.cooked_it(%L)', :'r')), 'a stranger cannot see or add dinners');
 select pg_temp.ok((select count(*) from public.recipes) + (select count(*) from public.recipe_sections) = 0, 'a stranger sees no recipes');
 select pg_temp.ok(pg_temp.refused(format('insert into public.recipes (kitchen_id, name) values (%L, ''x'')', :'k')), 'a stranger cannot add a recipe');
 select pg_temp.ok(pg_temp.refused(format('select public.set_recipe_sections(%L, ''{}'')', :'r')), 'a stranger cannot move a recipe');
@@ -88,6 +99,7 @@ exception when foreign_key_violation then raise notice 'ok: a recipe stays out o
 select pg_temp.ok(pg_temp.refused(format('update public.recipes set kitchen_id = %L', :'k')), 'a recipe cannot be moved into another kitchen');
 
 select pg_temp.be(null);
+select pg_temp.ok(pg_temp.refused('select * from public.cooked') and pg_temp.refused(format('select public.cooked_it(%L)', :'r')), 'signed-out visitors cannot see or add dinners');
 select pg_temp.ok(pg_temp.refused('select * from public.recipes'), 'signed-out visitors cannot read recipes');
 select pg_temp.ok(pg_temp.refused('select * from public.kitchens'), 'signed-out visitors cannot read kitchens');
 select pg_temp.ok(pg_temp.refused('select * from public.people'), 'signed-out visitors cannot read people');
@@ -101,6 +113,8 @@ update public.kitchens set name = 'Two Forks';
 delete from public.sections where name = 'Soups';
 select pg_temp.ok((select name from public.kitchens) = 'Two Forks' and (select count(*) from public.sections) = 1, 'the second cook can change the kitchen');
 select pg_temp.ok((select count(*) from public.recipes) = 1 and (select count(*) from public.recipe_sections) = 0, 'removing a section keeps its recipes');
+delete from public.cooked;
+select pg_temp.ok((select last_made is null from public.recipes), 'undoing every dinner clears the last made date');
 update public.recipes set name = 'Red lentil soup';
 select pg_temp.ok((select name from public.recipes) = 'Red lentil soup', 'the second cook can change a recipe');
 

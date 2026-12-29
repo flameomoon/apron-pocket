@@ -23,12 +23,14 @@ export function SectionStrip({ sections, picked, onPick }: { sections: Section[]
   );
 }
 
-/** Ingredients and Steps, side by side where a green header meets the page. */
-export function TwoTabs({ at, onPick }: { at: 'ingredients' | 'steps'; onPick(tab: 'ingredients' | 'steps'): void }) {
+export const RECIPE_TABS: [['ingredients', string], ['steps', string]] = [['ingredients', 'Ingredients'], ['steps', 'Steps']];
+
+/** Two tabs side by side where a green header meets the page. */
+export function TwoTabs<A extends string, B extends string>({ tabs: [[a, aLabel], [b, bLabel]], at, onPick }: { tabs: [[A, string], [B, string]]; at: A | B; onPick(tab: A | B): void }) {
   return (
     <View accessibilityRole="tablist" style={styles.two}>
-      <Tab first label="Ingredients" fill={at === 'ingredients' ? color.cream : color.pale} selected={at === 'ingredients'} onPress={() => onPick('ingredients')} />
-      <Tab label="Steps" fill={at === 'steps' ? color.cream : color.orange} selected={at === 'steps'} onPress={() => onPick('steps')} />
+      <Tab first label={aLabel} fill={at === a ? color.cream : color.pale} selected={at === a} onPress={() => onPick(a)} />
+      <Tab label={bLabel} fill={at === b ? color.cream : color.orange} selected={at === b} onPress={() => onPick(b)} />
     </View>
   );
 }

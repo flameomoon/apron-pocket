@@ -2,18 +2,21 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { addedText } from '../src/data/recipes';
-import { useSession } from '../src/session';
+import { madeText } from '../src/data/recipes';
+import { useSession, useTask } from '../src/session';
 import { color, folder } from '../src/theme';
 import { Icon } from '../src/ui/art';
-import { Button, goBack, RoundButton, Screen, Text, TextLink, Title } from '../src/ui/kit';
+import { Button, goBack, Notice, RoundButton, Screen, Text, TextLink, Title } from '../src/ui/kit';
 import { Part } from '../src/ui/part';
 import { AtAGlance, CreditLine, Ingredients, Steps } from '../src/ui/recipe-view';
-import { TwoTabs } from '../src/ui/section-strip';
+import { RECIPE_TABS, TwoTabs } from '../src/ui/section-strip';
+import { words } from '../src/ui/words';
 
 export default function RecipePage() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const kitchen = useSession().kitchen!;
+  const { backend, refresh, ...session } = useSession();
+  const kitchen = session.kitchen!;
+  const { busy, problem, run } = useTask();
   const inset = useSafeAreaInsets();
   const [tab, setTab] = useState<'ingredients' | 'steps'>('ingredients');
   const recipe = kitchen.recipes.find((r) => r.id === id);
@@ -36,12 +39,21 @@ export default function RecipePage() {
       header={
         <View style={styles.header}>
           <Title size={24} tint={color.paper}>{recipe.name}</Title>
-          <Text size={19} weight="bold" tint={color.paper}>{addedText(recipe.addedAt)}</Text>
+          <Text size={19} weight="bold" tint={color.paper}>{madeText(recipe)}</Text>
           {recipe.credit && <CreditLine credit={recipe.credit} tint={color.paper} />}
         </View>
       }
-      tab={<TwoTabs at={tab} onPick={setTab} />}
-      footer={tab === 'ingredients' && recipe.steps.length > 0 ? <Button label="Start cooking" onPress={() => setTab('steps')} /> : undefined}
+      tab={<TwoTabs tabs={RECIPE_TABS} at={tab} onPick={setTab} />}
+      footer={tab === 'ingredients' ? <Button label="Start cooking" onPress={() => setTab('steps')} /> : (
+        <>
+          {problem && <Notice>{words[problem]}</Notice>}
+          <Button label={busy ? 'Saving…' : 'We cooked it'} busy={busy} onPress={() => run(async () => {
+            const cooked = await backend.cookedIt(id);
+            await refresh();
+            router.push({ pathname: '/cooked', params: { recipe: id, cooked } });
+          })} />
+        </>
+      )}
     >
       {tab === 'steps' ? <Steps steps={recipe.steps} /> : (
         <>

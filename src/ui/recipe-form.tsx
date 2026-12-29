@@ -9,7 +9,7 @@ import { Icon } from './art';
 import { CreditLine } from './recipe-view';
 import { Button, Notice, Pill, PlainField, Screen, Text } from './kit';
 import { Part } from './part';
-import { TwoTabs } from './section-strip';
+import { RECIPE_TABS, TwoTabs } from './section-strip';
 import { words } from './words';
 
 const digits = (text: string) => text.replace(/\D/g, '');
@@ -42,7 +42,7 @@ export function RecipeForm({ title, form, onChange, credit, saveLabel, into, onS
 
   return (
     <Screen
-      title={title} back={onBack} tab={<TwoTabs at={tab} onPick={setTab} />}
+      title={title} back={onBack} tab={<TwoTabs tabs={RECIPE_TABS} at={tab} onPick={setTab} />}
       header={
         <View style={styles.top}>
           <PlainField on="green" label="Dish name" placeholder="Like Lemon pasta" value={form.name} onChangeText={(name) => set({ name })} maxLength={DISH_NAME_MAX} autoCapitalize="sentences" />

@@ -20,7 +20,7 @@ function fail(error: AuthError | PostgrestError, otherwise: Problem = 'unknown')
 type RecipeRow = {
   id: string; name: string; total_minutes: number | null; prep_minutes: number | null; serves: number | null;
   stove: boolean; oven: boolean; pots: string; oven_f: number | null; ingredients: Ingredient[]; steps: string[];
-  credit: Credit | null; created_at: string; recipe_sections: { section_id: string }[];
+  credit: Credit | null; created_at: string; last_made: string | null; recipe_sections: { section_id: string }[];
 };
 type KitchenRow = {
   id: string; name: string; recipes: RecipeRow[];
@@ -51,7 +51,7 @@ export function supabaseBackend(url: string, key: string): Backend {
       const [person, membership] = await Promise.all([
         db.from('people').select('name').eq('id', session.user.id).single(),
         db.from('memberships')
-          .select('kitchens(id, name, sections(id, name, color, position), recipes(id, name, total_minutes, prep_minutes, serves, stove, oven, pots, oven_f, ingredients, steps, credit, created_at, recipe_sections(section_id)))')
+          .select('kitchens(id, name, sections(id, name, color, position), recipes(id, name, total_minutes, prep_minutes, serves, stove, oven, pots, oven_f, ingredients, steps, credit, created_at, last_made, recipe_sections(section_id)))')
           .eq('person_id', session.user.id).eq('role', 'cook')
           .maybeSingle<{ kitchens: KitchenRow }>(),
       ]);
@@ -68,7 +68,7 @@ export function supabaseBackend(url: string, key: string): Backend {
               recipes: [...kitchen.recipes].sort((a, b) => b.created_at.localeCompare(a.created_at)).map((r) => ({
                 id: r.id, name: r.name, total: r.total_minutes, prep: r.prep_minutes, serves: r.serves,
                 stove: r.stove, oven: r.oven, pots: r.pots, ovenF: r.oven_f, ingredients: r.ingredients, steps: r.steps,
-                credit: r.credit, addedAt: r.created_at, sectionIds: r.recipe_sections.map((s) => s.section_id),
+                credit: r.credit, addedAt: r.created_at, lastMade: r.last_made, sectionIds: r.recipe_sections.map((s) => s.section_id),
               })),
             }
           : null,
@@ -167,6 +167,17 @@ export function supabaseBackend(url: string, key: string): Backend {
     },
     async removeRecipe(recipeId) {
       check(await db.from('recipes').delete().eq('id', recipeId));
+    },
+    async cookedIt(recipeId) {
+      const { data, error } = await db.rpc('cooked_it', { recipe: recipeId });
+      if (error) fail(error);
+      return data as string;
+    },
+    async shareCooked(cookedId) {
+      check(await db.from('cooked').update({ shared: true }).eq('id', cookedId).select('id').single());
+    },
+    async undoCooked(cookedId) {
+      check(await db.from('cooked').delete().eq('id', cookedId));
     },
   };
 }

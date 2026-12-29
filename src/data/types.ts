@@ -20,7 +20,7 @@ export type RecipeDraft = {
   stove: boolean; oven: boolean; pots: string; ovenF: number | null;
   ingredients: Ingredient[]; steps: string[]; credit: Credit | null;
 };
-export type Recipe = RecipeDraft & { id: string; sectionIds: string[]; addedAt: string };
+export type Recipe = RecipeDraft & { id: string; sectionIds: string[]; addedAt: string; /** Null until someone cooks it. */ lastMade: string | null };
 
 export type Kitchen = { id: string; name: string; sections: Section[]; recipes: Recipe[] };
 export type Person = { id: string; name: string; email: string };
@@ -57,4 +57,8 @@ export interface Backend {
   changeRecipe(recipeId: string, recipe: RecipeDraft): Promise<void>;
   setRecipeSections(recipeId: string, sectionIds: string[]): Promise<void>;
   removeRecipe(recipeId: string): Promise<void>;
+  /** Records that it was cooked just now, and returns that record's id. */
+  cookedIt(recipeId: string): Promise<string>;
+  shareCooked(cookedId: string): Promise<void>;
+  undoCooked(cookedId: string): Promise<void>;
 }

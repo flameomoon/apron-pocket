@@ -26,6 +26,7 @@ export default function KitchenScreen() {
   const settings = (
     <View style={[styles.settings, { top }]}>
       <RoundButton icon="person" label="You and settings" fill={color.cream} onPress={() => router.push('/settings')} />
+      {!fresh && <RoundButton icon="search" label="Search our recipes" fill={color.cream} onPress={() => router.push('/search')} />}
     </View>
   );
 
@@ -124,7 +125,7 @@ const styles = StyleSheet.create({
   names: { paddingHorizontal: 20, paddingBottom: 18, gap: 4 },
   freshTitle: { textAlign: 'center', paddingHorizontal: 66, paddingTop: 6 },
   logo: { alignItems: 'center', paddingVertical: 8 },
-  settings: { position: 'absolute', left: 16 },
+  settings: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between' },
   body: { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, gap: 12 },
   count: { paddingHorizontal: 20, paddingTop: 6, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12 },
   pair: { justifyContent: 'space-between', paddingHorizontal: 14, marginBottom: 10 },

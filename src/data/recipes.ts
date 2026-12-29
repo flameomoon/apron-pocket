@@ -84,11 +84,14 @@ export const isEmptyForm = (f: RecipeForm) => JSON.stringify(fromForm(f, null)) 
 
 export const countOf = (n: number, word = 'recipe') => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-export function addedText(addedAt: string, now = new Date()): string {
-  const day = new Date(addedAt);
-  if (day.toDateString() === now.toDateString()) return 'Added today';
+function dayText(date: string, now: Date): string {
+  const day = new Date(date);
+  if (day.toDateString() === now.toDateString()) return 'today';
   const sameYear = day.getFullYear() === now.getFullYear();
-  return `Added ${day.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: sameYear ? undefined : 'numeric' })}`;
+  return day.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: sameYear ? undefined : 'numeric' });
 }
+/** The line under a recipe's title. */
+export const madeText = (r: Pick<Recipe, 'addedAt' | 'lastMade'>, now = new Date()) =>
+  (r.lastMade ? `Last made ${dayText(r.lastMade, now)}` : `Added ${dayText(r.addedAt, now)}`);
 
 export const heatOf = (r: Pick<Recipe, 'stove' | 'oven'>) => (r.stove && r.oven ? 'Both' : r.stove ? 'Stove' : r.oven ? 'Oven' : 'None');

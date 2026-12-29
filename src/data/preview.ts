@@ -5,7 +5,8 @@ export interface Store {
   getItem(key: string): Promise<string | null>;
   setItem(key: string, value: string): Promise<void>;
 }
-type Account = { person: Person; kitchen: Kitchen | null };
+type CookedOnce = { id: string; recipeId: string; at: string; shared: boolean };
+type Account = { person: Person; kitchen: Kitchen | null; cooked?: CookedOnce[] };
 type Saved = { accounts: Account[]; current: string | null };
 
 const KEY = 'preview-v1';
@@ -18,8 +19,12 @@ export function previewBackend(store: Store): Backend {
   const read = async (): Promise<Saved> => {
     const raw = await store.getItem(KEY);
     const saved = raw ? (JSON.parse(raw) as Saved) : { accounts: [], current: null };
-    // Kitchens made before recipes existed don't have a list yet.
-    for (const { kitchen } of saved.accounts) if (kitchen) kitchen.recipes ??= [];
+    // Fills in what kitchens saved by an earlier version don't have yet.
+    for (const { kitchen } of saved.accounts) {
+      if (!kitchen) continue;
+      kitchen.recipes ??= [];
+      for (const r of kitchen.recipes) r.lastMade ??= null;
+    }
     return saved;
   };
   const write = (saved: Saved) => store.setItem(KEY, JSON.stringify(saved));
@@ -95,7 +100,7 @@ export function previewBackend(store: Store): Backend {
     }),
     async addRecipe(_, recipe) {
       const added = id();
-      await change((a) => { kitchenOf(a).recipes.unshift({ ...recipe, id: added, sectionIds: [], addedAt: new Date().toISOString() }); });
+      await change((a) => { kitchenOf(a).recipes.unshift({ ...recipe, id: added, sectionIds: [], addedAt: new Date().toISOString(), lastMade: null }); });
       return added;
     },
     changeRecipe: (recipeId, recipe) => change((a) => {
@@ -106,6 +111,26 @@ export function previewBackend(store: Store): Backend {
     removeRecipe: (recipeId) => change((a) => {
       const kitchen = kitchenOf(a);
       kitchen.recipes = kitchen.recipes.filter((r) => r.id !== recipeId);
+      a.cooked = a.cooked?.filter((c) => c.recipeId !== recipeId);
+    }),
+    async cookedIt(recipeId) {
+      const once = { id: id(), recipeId, at: new Date().toISOString(), shared: false };
+      await change((a) => {
+        recipeOf(a, recipeId).lastMade = once.at;
+        (a.cooked ??= []).push(once);
+      });
+      return once.id;
+    },
+    shareCooked: (cookedId) => change((a) => {
+      const once = a.cooked?.find((c) => c.id === cookedId);
+      if (!once) throw new AppError('unknown');
+      once.shared = true;
+    }),
+    undoCooked: (cookedId) => change((a) => {
+      const once = a.cooked?.find((c) => c.id === cookedId);
+      if (!once) return;
+      a.cooked = a.cooked!.filter((c) => c !== once);
+      recipeOf(a, once.recipeId).lastMade = a.cooked.filter((c) => c.recipeId === once.recipeId).at(-1)?.at ?? null;
     }),
   };
 }

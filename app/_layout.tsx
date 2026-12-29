@@ -52,6 +52,8 @@ function Screens() {
           <Stack.Screen name="bring-in" options={{ gestureEnabled: false }} />
           <Stack.Screen name="tabbed" options={{ gestureEnabled: false }} />
           <Stack.Screen name="recipe" />
+          <Stack.Screen name="cooked" options={{ gestureEnabled: false }} />
+          <Stack.Screen name="search" options={{ animation: 'fade' }} />
           <Stack.Screen name="edit-recipe" options={{ gestureEnabled: false }} />
           <Stack.Screen name="settings" />
           <Stack.Screen name="delete-account" />
