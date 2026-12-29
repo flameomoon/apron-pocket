@@ -29,6 +29,7 @@ const paths = {
   file: 'M6 3.5h8l4 4V20.5H6zM9.5 12h5M9.5 15.5h5',
   tiktok: 'M8 4h8a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4M10 8.500v7l5.500-3.500z',
   search: 'M11 4.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13M16 16l4.5 4.5',
+  trash: 'M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13',
   close: 'M6 6l12 12M18 6L6 18',
   cup: 'M5 5.5h11V17a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM16 8h1.5a3 3 0 0 1 0 6H16M5 9.5h3.5M5 13h3.5',
   scale: 'M6 10h12l2 10.5H4zM5 5.5h14M12 5.5V10M14.5 15.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z',
@@ -70,6 +71,21 @@ export function Logo({ size }: { size: number }) {
         <Path d="M18 44a6 6 0 0 1 6-6h20c7 0 7 9 14 9H76a6 6 0 0 1 6 6V71a20 20 0 0 1-20 20H38A20 20 0 0 1 18 71Z" fill={color.paper} />
       </Svg>
     </View>
+  );
+}
+
+/** The logo in one quiet color, for dishes without a photo. */
+export function Pot({ size }: { size: number }) {
+  return (
+      <Svg width={size} height={size} viewBox="0 0 100 100">
+        <Ellipse cx={36} cy={19} rx={9.5} ry={12} fill={color.paper} />
+        <Rect x={32.5} y={26} width={7} height={34} rx={3} fill={color.paper} />
+        {[53.4, 61.2, 69].map((x) => <Rect key={x} x={x} y={12} width={5.6} height={20} rx={2.8} fill={color.paper} />)}
+        <Path d="M53.4 25h21.2v4a10.6 10.6 0 0 1-21.2 0Z" fill={color.paper} />
+        <Rect x={60.5} y={34} width={7} height={30} rx={3} fill={color.paper} />
+        <Path d="M20 58h-7a6 6 0 0 0-6 6v0a6 6 0 0 0 6 6h7M80 58h7a6 6 0 0 1 6 6v0a6 6 0 0 1-6 6h-7" fill="none" stroke={color.paper} strokeWidth={6} />
+        <Path d="M18 44a6 6 0 0 1 6-6h20c7 0 7 9 14 9H76a6 6 0 0 1 6 6V71a20 20 0 0 1-20 20H38A20 20 0 0 1 18 71Z" fill={color.paper} />
+      </Svg>
   );
 }
 

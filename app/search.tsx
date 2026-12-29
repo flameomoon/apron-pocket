@@ -5,8 +5,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { search, type Hit } from '../src/data/search';
 import type { Section } from '../src/data/types';
 import { useSession } from '../src/session';
-import { color, folder, font } from '../src/theme';
+import { color, font } from '../src/theme';
 import { Icon } from '../src/ui/art';
+import { DishCircle } from '../src/ui/dish-photo';
 import { Button, goBack, RoundButton, Text, Title } from '../src/ui/kit';
 import { TwoTabs } from '../src/ui/section-strip';
 
@@ -48,7 +49,7 @@ function Row({ hit: { recipe, through }, sections }: { hit: Hit; sections: Secti
   const about = [through ? `Has ${through.toLowerCase()}` : sections.map((s) => s.name).join(', '), recipe.total && `${recipe.total} min`].filter(Boolean).join(', ');
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={[recipe.name, about].filter(Boolean).join('. ')} onPress={() => router.push({ pathname: '/recipe', params: { id: recipe.id } })} style={styles.row}>
-      <View style={[styles.plate, { backgroundColor: sections[0] ? folder[sections[0].color].fill : color.peach }]}><Icon name="pot" size={38} /></View>
+      <DishCircle photo={recipe.photo} tint={sections[0]?.color} size={74} />
       <View style={{ flex: 1, gap: 3 }}>
         <Text size={19} weight="heavy">{recipe.name}</Text>
         {about !== '' && <Text size={16} tint={color.deepSage}>{about}</Text>}
@@ -64,6 +65,5 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 14, paddingRight: 20, marginBottom: 24 },
   box: { flex: 1, minWidth: 0, minHeight: 56, paddingHorizontal: 20, borderRadius: 16, borderBottomLeftRadius: 5, borderBottomRightRadius: 5, borderBottomWidth: 3, borderBottomColor: color.paper, backgroundColor: color.deepSage, color: color.paper, fontFamily: font.bold, fontSize: 19 },
   row: { minHeight: 92, paddingVertical: 9, flexDirection: 'row', alignItems: 'center', gap: 14, borderBottomWidth: 1, borderBottomColor: color.line },
-  plate: { width: 74, height: 74, borderRadius: 37, alignItems: 'center', justifyContent: 'center' },
   none: { paddingTop: 22, gap: 12 },
 });

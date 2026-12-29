@@ -9,14 +9,14 @@ import { creditForLink, webAddress } from '../src/import/link';
 const credit = { from: 'website', name: 'example.com', url: 'https://example.com/soup' } as const;
 const soup: RecipeDraft = {
   name: 'Lentil soup', total: 40, prep: null, serves: 4, stove: true, oven: false, pots: '1 pot', ovenF: null,
-  ingredients: [{ name: 'Lentils', amount: '1½', measure: 'cup' }], steps: ['Simmer.'], credit,
+  ingredients: [{ name: 'Lentils', amount: '1½', measure: 'cup' }], steps: ['Simmer.'], credit, photo: 'data:image/jpeg;base64,AA==',
 };
 
 describe('the form', () => {
   it('gives back the same recipe it was opened with', () => expect(fromForm(toForm(soup), credit)).toEqual(soup));
   it('drops empty rows, and leaves missing details empty instead of 0', () => {
     expect(fromForm({ ...emptyForm(), name: '  Toast ', total: '0', ovenF: '350', pots: '1 pan' }, null)).toEqual({
-      name: 'Toast', total: null, prep: null, serves: null, stove: false, oven: false, pots: '', ovenF: null, ingredients: [], steps: [], credit: null,
+      name: 'Toast', total: null, prep: null, serves: null, stove: false, oven: false, pots: '', ovenF: null, ingredients: [], steps: [], credit: null, photo: null,
     });
   });
   it('notices an amount with no ingredient', () => {
@@ -98,6 +98,9 @@ describe('saved recipes', () => {
   it('opens a kitchen saved before recipes existed', async () => {
     raw = raw!.replace(',"recipes":[]', '');
     expect((await kitchen()).recipes).toEqual([]);
+    await app.addRecipe('', { ...soup, photo: null });
+    raw = raw!.replace(',"photo":null', '').replace(',"lastMade":null', '');
+    expect((await kitchen()).recipes[0]).toMatchObject({ photo: null, lastMade: null });
   });
 });
 

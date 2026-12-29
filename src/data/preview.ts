@@ -23,7 +23,7 @@ export function previewBackend(store: Store): Backend {
     for (const { kitchen } of saved.accounts) {
       if (!kitchen) continue;
       kitchen.recipes ??= [];
-      for (const r of kitchen.recipes) r.lastMade ??= null;
+      for (const r of kitchen.recipes) { r.lastMade ??= null; r.photo ??= null; }
     }
     return saved;
   };

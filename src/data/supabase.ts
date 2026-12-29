@@ -20,7 +20,7 @@ function fail(error: AuthError | PostgrestError, otherwise: Problem = 'unknown')
 type RecipeRow = {
   id: string; name: string; total_minutes: number | null; prep_minutes: number | null; serves: number | null;
   stove: boolean; oven: boolean; pots: string; oven_f: number | null; ingredients: Ingredient[]; steps: string[];
-  credit: Credit | null; created_at: string; last_made: string | null; recipe_sections: { section_id: string }[];
+  credit: Credit | null; created_at: string; last_made: string | null; photo_path: string | null; recipe_sections: { section_id: string }[];
 };
 type KitchenRow = {
   id: string; name: string; recipes: RecipeRow[];
@@ -41,6 +41,26 @@ export function supabaseBackend(url: string, key: string): Backend {
     if (error) fail(error, otherwise);
   };
 
+  const photos = () => db.storage.from('dish-photos');
+  const wentWrong = (error: { message: string }): never => { throw new AppError(/network request failed|failed to fetch/i.test(error.message) ? 'offline' : 'unknown'); };
+
+  // Links to private photos last a week. If none can be made, loading fails rather than showing dishes as if they had no photo.
+  const photoLinks = async (paths: string[]) => {
+    if (paths.length === 0) return new Map<string, string>();
+    const { data, error } = await photos().createSignedUrls(paths, 7 * 24 * 60 * 60);
+    if (error) return wentWrong(error);
+    return new Map(data.flatMap((d) => (d.path && d.signedUrl ? [[d.path, d.signedUrl] as const] : [])));
+  };
+  const upload = async (kitchenId: string, picture: string) => {
+    const path = `${kitchenId}/${Crypto.randomUUID()}.jpg`;
+    const bytes = Uint8Array.from(atob(picture.slice(picture.indexOf(',') + 1)), (c) => c.charCodeAt(0));
+    const { error } = await photos().upload(path, bytes.buffer, { contentType: 'image/jpeg' });
+    if (error) wentWrong(error);
+    return path;
+  };
+  /** Tidies up a photo nothing points to anymore. The recipe is already right, so a failure here isn't shown. */
+  const discard = async (path: string | null) => { if (path) await photos().remove([path]).catch(() => {}); };
+
   return {
     isPreview: false,
 
@@ -51,13 +71,14 @@ export function supabaseBackend(url: string, key: string): Backend {
       const [person, membership] = await Promise.all([
         db.from('people').select('name').eq('id', session.user.id).single(),
         db.from('memberships')
-          .select('kitchens(id, name, sections(id, name, color, position), recipes(id, name, total_minutes, prep_minutes, serves, stove, oven, pots, oven_f, ingredients, steps, credit, created_at, last_made, recipe_sections(section_id)))')
+          .select('kitchens(id, name, sections(id, name, color, position), recipes(id, name, total_minutes, prep_minutes, serves, stove, oven, pots, oven_f, ingredients, steps, credit, created_at, last_made, photo_path, recipe_sections(section_id)))')
           .eq('person_id', session.user.id).eq('role', 'cook')
           .maybeSingle<{ kitchens: KitchenRow }>(),
       ]);
       if (person.error) fail(person.error);
       if (membership.error) fail(membership.error);
       const kitchen = membership.data?.kitchens;
+      const links = await photoLinks(kitchen?.recipes.flatMap((r) => r.photo_path ?? []) ?? []);
       return {
         person: { id: session.user.id, name: person.data.name, email: session.user.email ?? '' },
         kitchen: kitchen
@@ -68,7 +89,7 @@ export function supabaseBackend(url: string, key: string): Backend {
               recipes: [...kitchen.recipes].sort((a, b) => b.created_at.localeCompare(a.created_at)).map((r) => ({
                 id: r.id, name: r.name, total: r.total_minutes, prep: r.prep_minutes, serves: r.serves,
                 stove: r.stove, oven: r.oven, pots: r.pots, ovenF: r.oven_f, ingredients: r.ingredients, steps: r.steps,
-                credit: r.credit, addedAt: r.created_at, lastMade: r.last_made, sectionIds: r.recipe_sections.map((s) => s.section_id),
+                credit: r.credit, photo: (r.photo_path && links.get(r.photo_path)) || null, addedAt: r.created_at, lastMade: r.last_made, sectionIds: r.recipe_sections.map((s) => s.section_id),
               })),
             }
           : null,
@@ -136,6 +157,18 @@ export function supabaseBackend(url: string, key: string): Backend {
       check(await db.auth.signOut({ scope: 'local' }));
     },
     async deleteAccount() {
+      // The only cook takes the kitchen with them, and its photos can't be reached afterwards, so they go first.
+      const { data: cooks, error } = await db.from('memberships').select('kitchen_id').eq('role', 'cook');
+      if (error) fail(error);
+      if (cooks.length === 1) {
+        const folder = cooks[0]!.kitchen_id as string;
+        const { data: files, error: unlisted } = await photos().list(folder, { limit: 10000 });
+        if (unlisted) wentWrong(unlisted);
+        if (files?.length) {
+          const { error: stuck } = await photos().remove(files.map((f) => `${folder}/${f.name}`));
+          if (stuck) wentWrong(stuck);
+        }
+      }
       check(await db.rpc('delete_my_account'));
       await db.auth.signOut({ scope: 'local' });
     },
@@ -154,19 +187,30 @@ export function supabaseBackend(url: string, key: string): Backend {
       check(await db.from('sections').delete().eq('id', sectionId));
     },
     async addRecipe(kitchenId, recipe) {
-      const { data, error } = await db.from('recipes').insert({ kitchen_id: kitchenId, ...recipeRow(recipe), credit: recipe.credit }).select('id').single();
-      if (error) fail(error);
+      const photo = recipe.photo ? await upload(kitchenId, recipe.photo) : null;
+      const { data, error } = await db.from('recipes').insert({ kitchen_id: kitchenId, ...recipeRow(recipe), credit: recipe.credit, photo_path: photo }).select('id').single();
+      if (error) { await discard(photo); fail(error); }
       return data.id as string;
     },
     async changeRecipe(recipeId, recipe) {
+      const before = await db.from('recipes').select('kitchen_id, photo_path').eq('id', recipeId).single<{ kitchen_id: string; photo_path: string | null }>();
+      if (before.error) fail(before.error);
+      const old = before.data.photo_path;
+      // A link means the saved photo wasn't touched. Only a picture just picked is sent.
+      const kept = recipe.photo?.startsWith('https:') ?? false;
+      const photo = kept ? old : recipe.photo ? await upload(before.data.kitchen_id, recipe.photo) : null;
       // Asking for the row back turns "someone removed it" into an error instead of a silent nothing.
-      check(await db.from('recipes').update(recipeRow(recipe)).eq('id', recipeId).select('id').single());
+      const { error } = await db.from('recipes').update({ ...recipeRow(recipe), photo_path: photo }).eq('id', recipeId).select('id').single();
+      if (error) { if (!kept) await discard(photo); fail(error); }
+      if (!kept) await discard(old);
     },
     async setRecipeSections(recipeId, sectionIds) {
       check(await db.rpc('set_recipe_sections', { recipe: recipeId, section_ids: sectionIds }));
     },
     async removeRecipe(recipeId) {
-      check(await db.from('recipes').delete().eq('id', recipeId));
+      const { data, error } = await db.from('recipes').delete().eq('id', recipeId).select('photo_path').maybeSingle<{ photo_path: string | null }>();
+      if (error) fail(error);
+      await discard(data?.photo_path ?? null);
     },
     async cookedIt(recipeId) {
       const { data, error } = await db.rpc('cooked_it', { recipe: recipeId });

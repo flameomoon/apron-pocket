@@ -19,6 +19,8 @@ export type RecipeDraft = {
   name: string; total: number | null; prep: number | null; serves: number | null;
   stove: boolean; oven: boolean; pots: string; ovenF: number | null;
   ingredients: Ingredient[]; steps: string[]; credit: Credit | null;
+  /** Something an image can show: a picture just picked (data:) or a link to a saved one (https:). */
+  photo: string | null;
 };
 export type Recipe = RecipeDraft & { id: string; sectionIds: string[]; addedAt: string; /** Null until someone cooks it. */ lastMade: string | null };
 

@@ -6,8 +6,9 @@ import { countOf } from '../src/data/recipes';
 import { withColors } from '../src/data/sections';
 import { STARTER_SECTIONS, type Recipe, type SectionColor } from '../src/data/types';
 import { useSession, useTask } from '../src/session';
-import { color, folder } from '../src/theme';
-import { Icon, Logo } from '../src/ui/art';
+import { color } from '../src/theme';
+import { Logo } from '../src/ui/art';
+import { DishCircle } from '../src/ui/dish-photo';
 import { Button, FolderLabel, Notice, Pill, RoundButton, Text, TextLink, Title } from '../src/ui/kit';
 import { NAV_SPACE, NavBar } from '../src/ui/nav';
 import { SectionStrip } from '../src/ui/section-strip';
@@ -83,7 +84,7 @@ function DishCard({ recipe, tint }: { recipe: Recipe; tint?: SectionColor }) {
       onPress={() => router.push({ pathname: '/recipe', params: { id: recipe.id } })} style={styles.dish}
     >
       <View style={styles.dishTop}>
-        <View style={[styles.plate, { backgroundColor: tint ? folder[tint].fill : color.peach }]}><Icon name="pot" size={32} /></View>
+        <DishCircle photo={recipe.photo} tint={tint} size={62} />
         {recipe.total && <Text size={16} weight="bold" tint={color.deepSage} style={{ flexShrink: 1 }}>{recipe.total} min</Text>}
       </View>
       <Text weight="heavy" numberOfLines={3}>{recipe.name}</Text>
@@ -131,6 +132,5 @@ const styles = StyleSheet.create({
   pair: { justifyContent: 'space-between', paddingHorizontal: 14, marginBottom: 10 },
   dish: { width: '48.4%', minHeight: 132, padding: 12, borderRadius: 20, backgroundColor: color.paper, borderWidth: 1, borderColor: color.line, justifyContent: 'space-between', gap: 10 },
   dishTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  plate: { width: 62, height: 62, borderRadius: 31, alignItems: 'center', justifyContent: 'center' },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
 });

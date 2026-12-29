@@ -1,11 +1,12 @@
-import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useRef, useState, type ReactNode } from 'react';
+import { Keyboard, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { AMOUNT_MAX, DISH_NAME_MAX, emptyIngredient, fromForm, hasLooseAmount, INGREDIENT_MAX, measures, POTS_MAX, STEP_MAX, type RecipeForm as Form } from '../data/recipes';
 import { tidy } from '../data/sections';
 import { MEASURES, type Credit, type Ingredient, type RecipeDraft } from '../data/types';
 import { useTask } from '../session';
 import { color } from '../theme';
 import { Icon } from './art';
+import { PhotoSheet, PhotoTile } from './dish-photo';
 import { CreditLine } from './recipe-view';
 import { Button, Notice, Pill, PlainField, Screen, Text } from './kit';
 import { Part } from './part';
@@ -31,8 +32,12 @@ export function RecipeForm({ title, form, onChange, credit, saveLabel, into, onS
 }) {
   const [tab, setTab] = useState<'ingredients' | 'steps'>('ingredients');
   const [missing, setMissing] = useState<'name' | 'ingredient' | null>(null);
+  const [picking, setPicking] = useState(false);
   const { busy, problem, run } = useTask();
-  const set = (change: Partial<Form>) => { setMissing(null); onChange({ ...form, ...change }); };
+  // A picture can arrive a moment after it's picked, so changes build on the newest form, not the one on screen back then.
+  const latest = useRef(form);
+  latest.current = form;
+  const set = (change: Partial<Form>) => { setMissing(null); onChange({ ...latest.current, ...change }); };
   const setIngredient = (n: number, change: Partial<Ingredient>) => set({ ingredients: form.ingredients.map((x, i) => (i === n ? { ...x, ...change } : x)) });
   const save = () => {
     if (!tidy(form.name)) return setMissing('name');
@@ -41,11 +46,15 @@ export function RecipeForm({ title, form, onChange, credit, saveLabel, into, onS
   };
 
   return (
+    <>
     <Screen
       title={title} back={onBack} tab={<TwoTabs tabs={RECIPE_TABS} at={tab} onPick={setTab} />}
       header={
         <View style={styles.top}>
-          <PlainField on="green" label="Dish name" placeholder="Like Lemon pasta" value={form.name} onChangeText={(name) => set({ name })} maxLength={DISH_NAME_MAX} autoCapitalize="sentences" />
+          <View style={{ flexDirection: 'row', gap: 12 }}>
+            <PhotoTile photo={form.photo} onPress={() => { Keyboard.dismiss(); setPicking(true); }} />
+            <PlainField on="green" label="Dish name" placeholder="Like Lemon pasta" value={form.name} onChangeText={(name) => set({ name })} maxLength={DISH_NAME_MAX} autoCapitalize="sentences" style={styles.third} />
+          </View>
           <View style={styles.three}>
             <PlainField on="green" center label="Total min" placeholder="30" keyboardType="number-pad" maxLength={4} value={form.total} onChangeText={(t) => set({ total: digits(t) })} style={styles.third} />
             <PlainField on="green" center label="Prep min" placeholder="10" keyboardType="number-pad" maxLength={4} value={form.prep} onChangeText={(t) => set({ prep: digits(t) })} style={styles.third} />
@@ -105,6 +114,8 @@ export function RecipeForm({ title, form, onChange, credit, saveLabel, into, onS
       {sections && <Part is="sections" open>{sections}</Part>}
       {credit && <CreditLine credit={credit} note="This always stays." />}
     </Screen>
+    {picking && <PhotoSheet photo={form.photo} onChange={(photo) => set({ photo })} onClose={() => setPicking(false)} />}
+    </>
   );
 }
 

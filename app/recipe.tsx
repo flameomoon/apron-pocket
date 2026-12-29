@@ -1,11 +1,12 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { madeText } from '../src/data/recipes';
 import { useSession, useTask } from '../src/session';
-import { color, folder } from '../src/theme';
+import { color } from '../src/theme';
 import { Icon } from '../src/ui/art';
+import { DishHero, PhotoSheet } from '../src/ui/dish-photo';
 import { Button, goBack, Notice, RoundButton, Screen, Text, TextLink, Title } from '../src/ui/kit';
 import { Part } from '../src/ui/part';
 import { AtAGlance, CreditLine, Ingredients, Steps } from '../src/ui/recipe-view';
@@ -17,21 +18,30 @@ export default function RecipePage() {
   const { backend, refresh, ...session } = useSession();
   const kitchen = session.kitchen!;
   const { busy, problem, run } = useTask();
+  const { problem: photoProblem, run: savePhoto } = useTask();
   const inset = useSafeAreaInsets();
   const [tab, setTab] = useState<'ingredients' | 'steps'>('ingredients');
+  const [picking, setPicking] = useState(false);
   const recipe = kitchen.recipes.find((r) => r.id === id);
   const back = () => goBack('/kitchen');
   if (!recipe) return <Screen title="Recipe" back={back} tab="Not here"><Text size={18}>This recipe isn’t in your kitchen anymore.</Text></Screen>;
 
   const sections = kitchen.sections.filter((s) => recipe.sectionIds.includes(s.id));
   return (
+    <>
     <Screen
-      // A dish without a photo shows its section's color.
       hero={
-        <View style={[styles.hero, { backgroundColor: sections[0] ? folder[sections[0].color].fill : color.peach, paddingTop: Math.max(inset.top, 20) + 8 }]}>
-          <View style={styles.heroIcon}><Icon name="pot" size={110} /></View>
+        <View style={[styles.hero, { paddingTop: Math.max(inset.top, 20) + 8 }]}>
+          <DishHero photo={recipe.photo} name={recipe.name} tint={sections[0]?.color} />
           <View style={styles.tools}>
             <RoundButton icon="back" label="Back" fill={color.cream} onPress={back} />
+            <View style={{ flex: 1 }} />
+            {!recipe.photo && (
+              <Pressable accessibilityRole="button" accessibilityLabel="Add a photo" onPress={() => setPicking(true)} style={styles.addPhoto}>
+                <Icon name="camera" />
+                <Text weight="heavy" maxFontSizeMultiplier={1.5}>Add a photo</Text>
+              </Pressable>
+            )}
             <RoundButton icon="pencil" label="Edit this recipe" fill={color.cream} onPress={() => router.push({ pathname: '/edit-recipe', params: { id } })} />
           </View>
         </View>
@@ -65,13 +75,21 @@ export default function RecipePage() {
           </Part>
         </>
       )}
+      {photoProblem && <Notice>{words[photoProblem]}</Notice>}
     </Screen>
+    {picking && (
+      <PhotoSheet
+        photo={recipe.photo} onClose={() => setPicking(false)}
+        onChange={(photo) => savePhoto(async () => { await backend.changeRecipe(id, { ...recipe, photo }); await refresh(); })}
+      />
+    )}
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: { height: 244 },
-  heroIcon: { position: 'absolute', left: 0, right: 0, bottom: 58, alignItems: 'center', opacity: 0.55 },
-  tools: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 16 },
+  hero: { height: 300 },
+  tools: { flexDirection: 'row', gap: 8, paddingHorizontal: 16 },
+  addPhoto: { minHeight: 46, paddingLeft: 13, paddingRight: 16, borderRadius: 23, backgroundColor: color.cream, flexDirection: 'row', alignItems: 'center', gap: 8 },
   header: { paddingHorizontal: 20, paddingBottom: 14, gap: 4 },
 });
