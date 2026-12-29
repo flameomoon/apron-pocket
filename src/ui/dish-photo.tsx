@@ -53,7 +53,7 @@ export function PhotoTile({ photo, onPress }: { photo: string | null; onPress():
 }
 
 /** Slides over a screen. Render it last, outside anything that scrolls. */
-export function PhotoSheet({ photo, onChange, onClose }: { photo: string | null; onChange(photo: string | null): void; onClose(): void }) {
+export function PhotoSheet({ title = 'Dish photo', photo, onChange, onClose }: { title?: string; photo: string | null; onChange(photo: string | null): void; onClose(): void }) {
   const inset = useSafeAreaInsets();
   const [busy, setBusy] = useState(false);
   const [trouble, setTrouble] = useState<'camera' | 'picture' | null>(null);
@@ -79,7 +79,7 @@ export function PhotoSheet({ photo, onChange, onClose }: { photo: string | null;
   return (
     <View style={styles.over} accessibilityViewIsModal>
       <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={{ flex: 1 }} />
-      <FolderLabel>Dish photo</FolderLabel>
+      <FolderLabel>{title}</FolderLabel>
       <View style={[styles.sheet, { paddingBottom: Math.max(inset.bottom, 24) }]}>
         {trouble === 'picture' && <Notice>We couldn’t use that picture. Try another one.</Notice>}
         {trouble === 'camera' && (

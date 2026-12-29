@@ -20,7 +20,8 @@ export function previewBackend(store: Store): Backend {
     const raw = await store.getItem(KEY);
     const saved = raw ? (JSON.parse(raw) as Saved) : { accounts: [], current: null };
     // Fills in what kitchens saved by an earlier version don't have yet.
-    for (const { kitchen } of saved.accounts) {
+    for (const { person, kitchen } of saved.accounts) {
+      person.photo ??= null;
       if (!kitchen) continue;
       kitchen.recipes ??= [];
       for (const r of kitchen.recipes) { r.lastMade ??= null; r.photo ??= null; }
@@ -48,7 +49,7 @@ export function previewBackend(store: Store): Backend {
   };
   const open = async (name: string, email: string) => {
     const saved = await read();
-    const account = find(saved, email) ?? { person: { id: id(), name: tidy(name), email: tidy(email) }, kitchen: null };
+    const account = find(saved, email) ?? { person: { id: id(), name: tidy(name), email: tidy(email), photo: null }, kitchen: null };
     if (!saved.accounts.includes(account)) saved.accounts.push(account);
     saved.current = account.person.id;
     await write(saved);
@@ -77,6 +78,7 @@ export function previewBackend(store: Store): Backend {
     async sendReset() {},
     async openResetLink() {},
     async setPassword() {},
+    changeMe: (me) => change((a) => { Object.assign(a.person, { name: tidy(me.name), photo: me.photo }); }),
     async signOut() {
       await write({ ...(await read()), current: null });
     },

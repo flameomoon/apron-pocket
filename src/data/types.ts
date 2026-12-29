@@ -3,6 +3,7 @@ export type SectionColor = (typeof SECTION_COLORS)[number];
 export const STARTER_SECTIONS = ['Baking', 'Chicken', 'Meat', 'Vegetarian', 'Seafood'] as const;
 
 export const PASSWORD_MIN = 8;
+export const PERSON_NAME_MAX = 80;
 export const KITCHEN_NAME_MAX = 24;
 export const SECTION_NAME_MAX = 20;
 
@@ -25,7 +26,7 @@ export type RecipeDraft = {
 export type Recipe = RecipeDraft & { id: string; sectionIds: string[]; addedAt: string; /** Null until someone cooks it. */ lastMade: string | null };
 
 export type Kitchen = { id: string; name: string; sections: Section[]; recipes: Recipe[] };
-export type Person = { id: string; name: string; email: string };
+export type Person = { id: string; name: string; email: string; /** Like a recipe's photo: a picture just picked, or a link to the saved one. */ photo: string | null };
 export type Snapshot = { person: Person | null; kitchen: Kitchen | null };
 
 export type Problem = 'wrong-login' | 'email-taken' | 'provider-unfinished' | 'link-expired' | 'section-exists' | 'offline' | 'unknown';
@@ -47,6 +48,7 @@ export interface Backend {
   /** Turns the code in a reset link into a signed-in session, so a new password can be set. */
   openResetLink(code: string): Promise<void>;
   setPassword(password: string): Promise<void>;
+  changeMe(me: Pick<Person, 'name' | 'photo'>): Promise<void>;
   signOut(): Promise<void>;
   deleteAccount(): Promise<void>;
   createKitchen(name: string): Promise<void>;

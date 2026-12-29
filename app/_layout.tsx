@@ -56,6 +56,7 @@ function Screens() {
           <Stack.Screen name="search" options={{ animation: 'fade' }} />
           <Stack.Screen name="edit-recipe" options={{ gestureEnabled: false }} />
           <Stack.Screen name="settings" />
+          <Stack.Screen name="about-you" />
           <Stack.Screen name="delete-account" />
         </Stack.Protected>
       </Stack>

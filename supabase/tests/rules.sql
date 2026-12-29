@@ -116,7 +116,19 @@ select pg_temp.ok(pg_temp.refused('select * from public.people'), 'signed-out vi
 select pg_temp.ok(pg_temp.refused('select public.create_kitchen(''x'')'), 'signed-out visitors cannot make a kitchen');
 select pg_temp.ok(pg_temp.refused('select public.delete_my_account()'), 'signed-out visitors cannot delete accounts');
 
+select pg_temp.be(:ana);
+insert into storage.objects (bucket_id, name) values ('profile-photos', :ana || '/me.jpg');
+update public.people set photo_path = :ana || '/me.jpg' where id = :ana;
+select pg_temp.ok((select photo_path is not null from public.people where id = :ana), 'someone adds their own photo');
+select pg_temp.ok(pg_temp.bad(format('update public.people set photo_path = %L where id = %L', :ben || '/me.jpg', :ana)), 'nobody can use a photo from someone else''s folder');
+select pg_temp.ok(pg_temp.refused(format('insert into storage.objects (bucket_id, name) values (''profile-photos'', %L)', :ben || '/me.jpg')), 'nobody can add a photo for someone else');
+select pg_temp.be(:zoe);
+select pg_temp.ok(not exists (select 1 from storage.objects where bucket_id = 'profile-photos'), 'a stranger sees no profile photos');
+select pg_temp.ok(pg_temp.refused('delete from storage.objects where bucket_id = ''profile-photos'''), 'a stranger cannot remove a profile photo');
+
 select pg_temp.be(:ben);
+select pg_temp.ok((select count(*) from storage.objects where bucket_id = 'profile-photos') = 1, 'people in the kitchen see each other''s photos');
+select pg_temp.ok(pg_temp.refused('delete from storage.objects where bucket_id = ''profile-photos''') and pg_temp.refused(format('update public.people set photo_path = null where id = %L', :ana)), 'but cannot change or remove them');
 select pg_temp.ok((select count(*) from public.memberships) = 3, 'a cook sees everyone in the kitchen');
 select pg_temp.ok(pg_temp.refused(format('update public.people set name = ''x'' where id = %L', :ana)), 'nobody can rename someone else');
 update public.kitchens set name = 'Two Forks';
