@@ -1,0 +1,44 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+import type { Section } from '../data/types';
+import { color, folder } from '../theme';
+import { Icon } from './art';
+import { Text } from './kit';
+
+/** The folder tabs across the top of the kitchen: All, each section, then a plus. */
+export function SectionStrip({ sections, picked, onPick }: { sections: Section[]; picked: string | null; onPick(id: string | null): void }) {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={styles.strip}>
+      <Tab first label="All" fill={color.cream} selected={picked === null} onPress={() => onPick(null)} />
+      {sections.map((s) => <Tab key={s.id} label={s.name} fill={folder[s.color].fill} selected={picked === s.id} onPress={() => onPick(s.id)} />)}
+      <Tab label="Add a section" plus fill={color.paper} onPress={() => router.push('/new-section')} />
+    </ScrollView>
+  );
+}
+
+function Tab({ label, fill, selected, first, plus, onPress }: { label: string; fill: string; selected?: boolean; first?: boolean; plus?: boolean; onPress(): void }) {
+  const [{ w, h }, setBox] = useState({ w: 0, h: 0 });
+  return (
+    <Pressable
+      accessibilityRole={plus ? 'button' : 'tab'} accessibilityLabel={label} accessibilityState={plus ? {} : { selected: !!selected }} onPress={onPress}
+      onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+      style={[styles.tab, first && { marginLeft: 0, paddingLeft: 24 }, selected ? styles.selected : null]}
+    >
+      {w > 0 && (
+        <Svg width={w} height={h} style={StyleSheet.absoluteFill} aria-hidden>
+          <Path d={`${first ? `M0 ${h}V18A18 18 0 0 1 18 0` : `M0 ${h}C17 ${h} 17 0 34 0`}H${w - 34}C${w - 17} 0 ${w - 17} ${h} ${w} ${h}Z`} fill={fill} />
+        </Svg>
+      )}
+      {plus ? <Icon name="plus" /> : <Text weight="heavy" maxFontSizeMultiplier={1.6} style={selected && !first ? styles.underline : undefined}>{label}</Text>}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  strip: { alignItems: 'flex-end', paddingRight: 16 },
+  tab: { minHeight: 48, minWidth: 80, paddingHorizontal: 34, paddingVertical: 8, marginLeft: -24, alignItems: 'center', justifyContent: 'center' },
+  selected: { minHeight: 54, zIndex: 2 },
+  underline: { textDecorationLine: 'underline' },
+});

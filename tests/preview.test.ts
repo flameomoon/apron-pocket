@@ -1,0 +1,60 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { previewBackend } from '../src/data/preview';
+import { nextColor, sameName, tidy, withColors } from '../src/data/sections';
+import type { Backend } from '../src/data/types';
+
+let saved: Map<string, string>;
+let app: Backend;
+const start = () => previewBackend({ getItem: async (k) => saved.get(k) ?? null, setItem: async (k, v) => void saved.set(k, v) });
+beforeEach(() => { saved = new Map(); app = start(); });
+
+describe('getting in', () => {
+  it('goes from a new account to a kitchen with sections, and survives a restart', async () => {
+    await app.signUp(' Alex ', 'alex@example.com', 'long enough');
+    await app.createKitchen('  Two   Forks ');
+    const { kitchen } = await app.load();
+    await app.addSections(kitchen!.id, withColors(['Baking', 'Soups'], []));
+    const after = await start().load();
+    expect(after.person?.name).toBe('Alex');
+    expect(after.kitchen?.name).toBe('Two Forks');
+    expect(after.kitchen?.sections.map((s) => [s.name, s.color])).toEqual([['Baking', 'orange'], ['Soups', 'blue']]);
+  });
+  it('never writes a password down', async () => {
+    await app.signUp('Alex', 'alex@example.com', 'my-secret-words');
+    expect([...saved.values()].join()).not.toContain('my-secret-words');
+  });
+  it('says so when an email is taken or unknown', async () => {
+    await app.signUp('Alex', 'alex@example.com', 'long enough');
+    await expect(app.signUp('Al', 'ALEX@example.com', 'long enough')).rejects.toMatchObject({ problem: 'email-taken' });
+    await app.signOut();
+    await expect(app.logIn('sam@example.com', 'x')).rejects.toMatchObject({ problem: 'wrong-login' });
+  });
+  it('keeps the kitchen after signing out and back in, and erases it on delete', async () => {
+    await app.signUp('Alex', 'alex@example.com', 'long enough');
+    await app.createKitchen('Two Forks');
+    await app.signOut();
+    expect((await app.load()).person).toBeNull();
+    await app.logIn('alex@example.com', 'x');
+    expect((await app.load()).kitchen?.name).toBe('Two Forks');
+    await app.deleteAccount();
+    expect([...saved.values()].join()).not.toContain('alex@example.com');
+  });
+});
+
+describe('sections', () => {
+  it('refuses two with the same name and removes one', async () => {
+    await app.continueWith('apple');
+    await app.createKitchen('Two Forks');
+    await app.addSections('', [{ name: 'Soups', color: 'blue' }]);
+    await expect(app.addSections('', [{ name: ' soups', color: 'peach' }])).rejects.toMatchObject({ problem: 'section-exists' });
+    const { kitchen } = await app.load();
+    await app.removeSection(kitchen!.sections[0]!.id);
+    expect((await app.load()).kitchen?.sections).toEqual([]);
+  });
+  it('gives each new folder the next color', () => {
+    expect(nextColor([])).toBe('orange');
+    expect(nextColor(Array(5).fill({ color: 'orange' }))).toBe('orange');
+    expect(tidy('  a  b ')).toBe('a b');
+    expect(sameName('Baking', ' baking ')).toBe(true);
+  });
+});

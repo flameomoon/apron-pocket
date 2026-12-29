@@ -1,0 +1,211 @@
+import { useState, type ReactNode } from 'react';
+import {
+  Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text as RNText, TextInput, View,
+  type LayoutChangeEvent, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle,
+} from 'react-native';
+import { router } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
+import { PASSWORD_MIN } from '../data/types';
+import { color, font } from '../theme';
+import { Icon, type IconName } from './art';
+
+type Weight = 'medium' | 'semibold' | 'bold' | 'heavy';
+
+export function Text({ size = 17, weight = 'semibold', tint = color.forest, style, ...props }: TextProps & { size?: number; weight?: Weight; tint?: string }) {
+  return <RNText {...props} style={[{ fontFamily: font[weight], fontSize: size, lineHeight: size * 1.35, color: tint }, style]} />;
+}
+
+export function Title({ size = 25, tint = color.forest, style, ...props }: TextProps & { size?: number; tint?: string }) {
+  return <RNText accessibilityRole="header" {...props} style={[{ fontFamily: font.display, fontSize: size, lineHeight: size * 1.22, color: tint }, style]} />;
+}
+
+export function Button({ label, onPress, kind = 'main', disabled, busy }: { label: string; onPress(): void; kind?: 'main' | 'quiet'; disabled?: boolean; busy?: boolean }) {
+  const main = kind === 'main';
+  return (
+    <Pressable
+      accessibilityRole="button" accessibilityState={{ disabled: !!(disabled || busy), busy: !!busy }} disabled={disabled || busy} onPress={onPress}
+      style={({ pressed }) => [styles.button, { backgroundColor: main ? color.deepSage : color.tan, opacity: disabled ? 0.55 : pressed || busy ? 0.8 : 1 }]}
+    >
+      <Text size={18} weight="heavy" tint={main ? color.paper : color.forest} style={styles.center}>{label}</Text>
+    </Pressable>
+  );
+}
+
+export function TextLink({ label, onPress }: { label: string; onPress(): void }) {
+  return (
+    <Pressable accessibilityRole="link" onPress={onPress} hitSlop={6} style={styles.link}>
+      <Text size={18} weight="heavy" style={styles.underline}>{label}</Text>
+    </Pressable>
+  );
+}
+
+export function RoundButton({ icon, label, onPress, tint = color.forest, fill = 'transparent' }: { icon: IconName; label: string; onPress(): void; tint?: string; fill?: string }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.round, { backgroundColor: fill, opacity: pressed ? 0.7 : 1 }]}>
+      <Icon name={icon} tint={tint} />
+    </Pressable>
+  );
+}
+
+export function goBack(fallback: '/sign-up' | '/log-in' | '/kitchen' | '/sections' | '/settings') {
+  if (router.canGoBack()) router.back();
+  else router.replace(fallback);
+}
+
+/** The cream folder tab where a green header meets the page. */
+export function FolderLabel({ children }: { children: string }) {
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const measure = (e: LayoutChangeEvent) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height });
+  const { w, h } = box;
+  return (
+    <View style={styles.folderRow}>
+      <View onLayout={measure} style={styles.folderLabel}>
+        {w > 0 && (
+          <Svg width={w + 40} height={h + 1} style={styles.folderShape} aria-hidden>
+            <Path d={`M0 ${h + 1}V18A18 18 0 0 1 18 0H${w}C${w + 20} 0 ${w + 20} ${h + 1} ${w + 40} ${h + 1}Z`} fill={color.cream} />
+          </Svg>
+        )}
+        <Text weight="heavy">{children}</Text>
+      </View>
+    </View>
+  );
+}
+
+/** Green header, cream page, buttons at the bottom. Everything scrolls, so nothing is cut off at large text sizes. */
+export function Screen({ title, back, tab, header, hero, children, footer }: {
+  title?: string; back?: () => void; tab: string; header?: ReactNode; hero?: ReactNode; children?: ReactNode; footer?: ReactNode;
+}) {
+  const inset = useSafeAreaInsets();
+  return (
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.fill}>
+      <ScrollView style={styles.fill} contentContainerStyle={styles.grow} keyboardShouldPersistTaps="handled" bounces={false}>
+        {hero}
+        <View style={[styles.header, hero ? styles.headerUnderHero : { paddingTop: Math.max(inset.top, 20) + 8 }]}>
+          {(back || title) && (
+            <View style={styles.titleRow}>
+              {back && <RoundButton icon="back" label="Back" onPress={back} tint={color.paper} />}
+              {title && <Title tint={color.paper} style={styles.shrink}>{title}</Title>}
+            </View>
+          )}
+          {header}
+          <FolderLabel>{tab}</FolderLabel>
+        </View>
+        <View style={styles.body}>{children}</View>
+        {footer && <View style={[styles.footer, { paddingBottom: Math.max(inset.bottom, 22) }]}>{footer}</View>}
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+export function Field({ label, plain, right, style, ...props }: TextInputProps & { label: string; plain?: boolean; right?: ReactNode }) {
+  const [focused, setFocused] = useState(false);
+  return (
+    <View>
+      {!plain && <View style={styles.fieldTab}><Text weight="heavy" importantForAccessibility="no" aria-hidden>{label}</Text></View>}
+      <View style={[styles.fieldBox, plain && { borderTopLeftRadius: 16 }, focused && styles.fieldFocused]}>
+        <TextInput
+          accessibilityLabel={label} placeholderTextColor={color.deepSage} selectionColor={color.deepSage}
+          {...props}
+          onFocus={(e) => { setFocused(true); props.onFocus?.(e); }}
+          onBlur={(e) => { setFocused(false); props.onBlur?.(e); }}
+          style={[styles.input, style]}
+        />
+        {right}
+      </View>
+    </View>
+  );
+}
+
+export function PasswordField({ label, isNew, value, onChangeText, onSubmitEditing }: { label: string; isNew?: boolean; value: string; onChangeText(v: string): void; onSubmitEditing?: () => void }) {
+  const [shown, setShown] = useState(false);
+  const enough = value.length >= PASSWORD_MIN;
+  return (
+    <View style={styles.gap}>
+      <Field
+        label={label} value={value} onChangeText={onChangeText} onSubmitEditing={onSubmitEditing} secureTextEntry={!shown}
+        autoCapitalize="none" autoCorrect={false} autoComplete={isNew ? 'new-password' : 'current-password'} textContentType={isNew ? 'newPassword' : 'password'}
+        right={
+          <Pressable accessibilityRole="button" accessibilityLabel={shown ? 'Hide password' : 'Show password'} onPress={() => setShown(!shown)} style={styles.show}>
+            <Text weight="heavy">{shown ? 'Hide' : 'Show'}</Text>
+          </Pressable>
+        }
+      />
+      {isNew && (
+        <View accessible accessibilityLabel={`${PASSWORD_MIN} characters or more${enough ? ', done' : ''}`} style={styles.row}>
+          <View style={[styles.dot, { backgroundColor: enough ? color.orange : color.tan }]}>{enough && <Icon name="check" size={18} />}</View>
+          <Text>{PASSWORD_MIN} characters or more</Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
+export function Notice({ children }: { children: ReactNode }) {
+  return (
+    <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.notice}>
+      <Icon name="alert" />
+      <Text weight="bold" style={styles.shrink}>{children}</Text>
+    </View>
+  );
+}
+
+export function Pill({ label, picked, onPress, icon }: { label: string; picked?: boolean; onPress(): void; icon?: IconName }) {
+  const shown = picked ? 'check' : icon;
+  return (
+    <Pressable
+      accessibilityRole="button" accessibilityLabel={label} accessibilityState={picked === undefined ? {} : { selected: picked }} aria-pressed={picked} onPress={onPress}
+      style={[styles.pill, { backgroundColor: picked ? color.orange : color.tan }]}
+    >
+      {shown && <Icon name={shown} size={19} />}
+      <Text weight="heavy">{label}</Text>
+    </Pressable>
+  );
+}
+
+export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  return <View style={[styles.card, style]}>{children}</View>;
+}
+
+export function ProviderButton({ provider, onPress, disabled }: { provider: 'apple' | 'google'; onPress(): void; disabled?: boolean }) {
+  const apple = provider === 'apple';
+  const label: TextStyle = { fontFamily: font.semibold, fontSize: 20, color: apple ? '#000' : '#1F1F1F' };
+  return (
+    <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.provider, pressed && { opacity: 0.8 }]}>
+      {apple ? <Icon name="apple" size={22} tint="#000" /> : <Image source={require('../../assets/google-g.png')} style={styles.google} accessible={false} />}
+      <RNText style={label} maxFontSizeMultiplier={1.4}>Continue with {apple ? 'Apple' : 'Google'}</RNText>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1, backgroundColor: color.cream },
+  grow: { flexGrow: 1 },
+  shrink: { flexShrink: 1 },
+  center: { textAlign: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  gap: { gap: 14 },
+  underline: { textDecorationLine: 'underline' },
+  link: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
+  button: { minHeight: 56, borderRadius: 28, paddingHorizontal: 20, paddingVertical: 12, alignItems: 'center', justifyContent: 'center' },
+  round: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
+  header: { backgroundColor: color.sage },
+  headerUnderHero: { marginTop: -38, borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingTop: 24 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, marginBottom: 22 },
+  folderRow: { flexDirection: 'row' },
+  folderLabel: { paddingLeft: 20, paddingRight: 2, paddingVertical: 15, marginRight: 60 },
+  folderShape: { position: 'absolute', left: 0, top: 0 },
+  body: { flexGrow: 1, paddingHorizontal: 20, paddingTop: 14, paddingBottom: 20, gap: 14 },
+  footer: { paddingHorizontal: 20, gap: 10 },
+  fieldTab: { alignSelf: 'flex-start', minHeight: 32, paddingHorizontal: 14, paddingTop: 6, borderTopLeftRadius: 13, borderTopRightRadius: 13, backgroundColor: color.paper },
+  fieldBox: { minHeight: 56, flexDirection: 'row', alignItems: 'center', borderTopRightRadius: 16, borderBottomLeftRadius: 5, borderBottomRightRadius: 5, backgroundColor: color.paper, borderBottomWidth: 3, borderBottomColor: color.deepSage },
+  fieldFocused: { borderBottomColor: color.forest, backgroundColor: '#FFFFFF' },
+  input: { flex: 1, minWidth: 0, minHeight: 53, paddingHorizontal: 20, paddingVertical: 10, fontFamily: font.bold, fontSize: 19, color: color.forest },
+  show: { minHeight: 44, minWidth: 64, alignItems: 'center', justifyContent: 'center', marginRight: 8 },
+  dot: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  notice: { flexDirection: 'row', gap: 10, paddingHorizontal: 14, paddingVertical: 11, borderRadius: 16, backgroundColor: color.peach },
+  pill: { minHeight: 48, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 24, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  card: { borderRadius: 24, backgroundColor: color.paper, borderWidth: 1, borderColor: color.line, paddingHorizontal: 16 },
+  provider: { minHeight: 50, borderRadius: 25, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 8 },
+  google: { width: 20, height: 20 },
+});

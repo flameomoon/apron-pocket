@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "RecipiTab",
+    "slug": "folder-kitchen",
+    "scheme": "folderkitchen",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "app.folderkitchen.ios",
+      "supportsTablet": false,
+      "usesAppleSignIn": true,
+      "config": { "usesNonExemptEncryption": false }
+    },
+    "web": { "bundler": "metro", "output": "single", "favicon": "./assets/icon.png" },
+    "plugins": [
+      ["expo-router", { "asyncRoutes": false }],
+      "expo-font",
+      "expo-web-browser",
+      "expo-status-bar",
+      "expo-apple-authentication",
+      ["expo-splash-screen", { "image": "./assets/splash.png", "imageWidth": 230, "backgroundColor": "#638262" }]
+    ]
+  }
+}

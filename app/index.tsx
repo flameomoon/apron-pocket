@@ -1,0 +1,63 @@
+import { router, useIsFocused } from 'expo-router';
+import { useEffect } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
+import { APP_NAME, TAGLINE } from '../src/config';
+import { problemOf, useSession, useTask } from '../src/session';
+import { color } from '../src/theme';
+import { Icon, Logo } from '../src/ui/art';
+import { Button, Screen, Text, Title } from '../src/ui/kit';
+
+export default function Splash() {
+  const { person, kitchen, loadProblem, refresh } = useSession();
+  const { busy, run } = useTask();
+  const inset = useSafeAreaInsets();
+  const focused = useIsFocused();
+
+  // Signing in or out drops people back here. The screens they may open change in the same moment,
+  // so moving on waits one tick for those screens to exist.
+  const next = loadProblem || !person ? null : kitchen ? '/kitchen' : '/name-kitchen';
+  useEffect(() => {
+    if (!focused || !next) return;
+    const timer = setTimeout(() => router.replace(next));
+    return () => clearTimeout(timer);
+  }, [focused, next]);
+
+  if (loadProblem) {
+    return (
+      <Screen
+        title={loadProblem === 'offline' ? 'No connection' : 'Something went wrong'} tab="Can’t connect"
+        footer={<Button label={busy ? 'Trying…' : 'Try again'} busy={busy} onPress={() => run(async () => { await refresh().catch((e) => { problemOf(e); }); })} />}
+      >
+        <View style={styles.square}><Icon name="wifi" size={52} /></View>
+        <Title>We can’t reach {APP_NAME}.</Title>
+        <Text size={18}>Check your Wi-Fi or cell signal, then try again. You’re still signed in.</Text>
+      </Screen>
+    );
+  }
+  if (next) return <View style={styles.fill} />;
+
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${APP_NAME}. ${TAGLINE}`} accessibilityHint="Starts sign up" onPress={() => router.push('/sign-up')} style={styles.fill}>
+      <View style={styles.middle}>
+        <Logo size={230} />
+        <Title size={50} tint={color.paper} maxFontSizeMultiplier={1.2} adjustsFontSizeToFit numberOfLines={1}>{APP_NAME}</Title>
+      </View>
+      <View style={[styles.folder, { paddingBottom: Math.max(inset.bottom, 20) + 34 }]}>
+        <Svg width="100%" height="100%" viewBox="0 0 390 180" preserveAspectRatio="none" style={StyleSheet.absoluteFill} aria-hidden>
+          <Path d="M0 180V24A24 24 0 0 1 24 0H262C290 0 290 60 318 60H366A24 24 0 0 1 390 84V180Z" fill={color.cream} />
+        </Svg>
+        <Title size={23} style={styles.tagline}>{TAGLINE}</Title>
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1, backgroundColor: color.sage },
+  middle: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, gap: 4 },
+  folder: { paddingTop: 50, paddingLeft: 24, paddingRight: 90 },
+  tagline: { maxWidth: 260 },
+  square: { width: 96, height: 96, borderRadius: 28, backgroundColor: color.orange, alignItems: 'center', justifyContent: 'center', marginTop: 10 },
+});

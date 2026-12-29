@@ -1,0 +1,36 @@
+import { router } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { color } from '../theme';
+import { Icon } from './art';
+import { Text } from './kit';
+
+export const NAV_SPACE = 128;
+
+export function NavBar({ at }: { at: 'kitchen' | 'friends' }) {
+  const inset = useSafeAreaInsets();
+  const tab = (to: 'kitchen' | 'friends', label: string, icon: 'pot' | 'friends') => (
+    <Pressable
+      accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: at === to }} onPress={() => router.replace(`/${to}`)}
+      style={[styles.tab, at === to && { backgroundColor: color.paper }]}
+    >
+      <Icon name={icon} />
+      <Text size={14} weight="bold" maxFontSizeMultiplier={1.3} numberOfLines={1}>{label}</Text>
+    </Pressable>
+  );
+  return (
+    <View accessibilityRole="tablist" style={[styles.bar, { bottom: Math.max(inset.bottom, 18) }]}>
+      {tab('kitchen', 'Our recipes', 'pot')}
+      <Pressable accessibilityRole="button" accessibilityLabel="Add a dish" onPress={() => router.push('/add')} style={styles.plus}>
+        <Icon name="plus" size={36} tint={color.paper} />
+      </Pressable>
+      {tab('friends', 'Friends’ kitchens', 'friends')}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  bar: { position: 'absolute', left: 12, right: 12, minHeight: 72, padding: 6, borderRadius: 36, backgroundColor: color.pale, borderWidth: 1, borderColor: color.line, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  tab: { flex: 1, minHeight: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  plus: { width: 76, height: 76, marginTop: -28, borderRadius: 38, backgroundColor: color.deepSage, borderWidth: 0, alignItems: 'center', justifyContent: 'center' },
+});
