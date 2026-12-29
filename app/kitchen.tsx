@@ -48,7 +48,7 @@ export default function KitchenScreen() {
           ListHeaderComponent={
             <>
               <View style={styles.green}>
-                <View style={styles.names}>
+                <View style={[styles.names, { paddingTop: top + 60 }]}>
                   <Title size={27} tint={color.paper}>{kitchen.name}</Title>
                   <Text size={19} weight="bold" tint={color.paper}>What’s for dinner?</Text>
                 </View>
@@ -121,7 +121,7 @@ function PickSections() {
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: color.cream },
   green: { backgroundColor: color.sage },
-  names: { minHeight: 296, justifyContent: 'flex-end', paddingHorizontal: 20, paddingTop: 120, paddingBottom: 18, gap: 4 },
+  names: { paddingHorizontal: 20, paddingBottom: 18, gap: 4 },
   freshTitle: { textAlign: 'center', paddingHorizontal: 66, paddingTop: 6 },
   logo: { alignItems: 'center', paddingVertical: 8 },
   settings: { position: 'absolute', left: 16 },
