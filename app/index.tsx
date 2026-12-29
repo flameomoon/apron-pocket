@@ -45,9 +45,11 @@ export default function Splash() {
         <Title size={50} tint={color.paper} maxFontSizeMultiplier={1.2} adjustsFontSizeToFit numberOfLines={1}>{APP_NAME}</Title>
       </View>
       <View style={[styles.folder, { paddingBottom: Math.max(inset.bottom, 20) + 34 }]}>
-        <Svg width="100%" height="100%" viewBox="0 0 390 180" preserveAspectRatio="none" style={StyleSheet.absoluteFill} aria-hidden>
-          <Path d="M0 180V24A24 24 0 0 1 24 0H262C290 0 290 60 318 60H366A24 24 0 0 1 390 84V180Z" fill={color.cream} />
-        </Svg>
+        <View style={StyleSheet.absoluteFill} aria-hidden>
+          <Svg width="100%" height="100%" viewBox="0 0 390 180" preserveAspectRatio="none">
+            <Path d="M0 180V24A24 24 0 0 1 24 0H262C290 0 290 60 318 60H366A24 24 0 0 1 390 84V180Z" fill={color.cream} />
+          </Svg>
+        </View>
         <Title size={23} style={styles.tagline}>{TAGLINE}</Title>
       </View>
     </Pressable>

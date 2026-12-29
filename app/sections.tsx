@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { countOf } from '../src/data/recipes';
 import { useSession, useTask } from '../src/session';
 import { color } from '../src/theme';
 import { FolderCard } from '../src/ui/art';
@@ -14,12 +15,16 @@ export default function Sections() {
   const [editing, setEditing] = useState(false);
   const [asking, setAsking] = useState<string | null>(null);
   const count = kitchen.sections.length;
+  const note = (id: string) => {
+    const n = kitchen.recipes.filter((r) => r.sectionIds.includes(id)).length;
+    return n ? countOf(n) : 'No recipes yet';
+  };
   const doomed = kitchen.sections.find((s) => s.id === asking);
 
   return (
     <Screen
       title="Our sections" back={() => goBack('/kitchen')} tab={kitchen.name}
-      footer={editing ? undefined : <Button label="Add your first dish" onPress={() => router.push('/add')} />}
+      footer={editing ? undefined : <Button label={kitchen.recipes.length ? 'Add a dish' : 'Add your first dish'} onPress={() => router.push('/add')} />}
     >
       {count > 0 && (
         <View style={{ alignSelf: 'flex-end' }}>
@@ -44,7 +49,11 @@ export default function Sections() {
               <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${s.name}`} onPress={() => setAsking(s.id)}>
                 <FolderCard name={s.name} note="Tap to remove" tint={s.color} />
               </Pressable>
-            ) : <View accessible accessibilityLabel={`${s.name}, no recipes yet`}><FolderCard name={s.name} note="No recipes yet" tint={s.color} /></View>}
+            ) : (
+              <Pressable accessibilityRole="button" accessibilityLabel={`${s.name}, ${note(s.id)}`} onPress={() => router.dismissTo({ pathname: '/kitchen', params: { section: s.id } })}>
+                <FolderCard name={s.name} note={note(s.id)} tint={s.color} />
+              </Pressable>
+            )}
           </View>
         ))}
         {!editing && (

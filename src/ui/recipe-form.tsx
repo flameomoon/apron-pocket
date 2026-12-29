@@ -1,0 +1,177 @@
+import { useState, type ReactNode } from 'react';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AMOUNT_MAX, DISH_NAME_MAX, emptyIngredient, fromForm, hasLooseAmount, INGREDIENT_MAX, measures, POTS_MAX, STEP_MAX, type RecipeForm as Form } from '../data/recipes';
+import { tidy } from '../data/sections';
+import { MEASURES, type Credit, type Ingredient, type RecipeDraft } from '../data/types';
+import { useTask } from '../session';
+import { color } from '../theme';
+import { Icon } from './art';
+import { CreditLine } from './recipe-view';
+import { Button, Notice, Pill, PlainField, Screen, Text } from './kit';
+import { Part } from './part';
+import { TwoTabs } from './section-strip';
+import { words } from './words';
+
+const digits = (text: string) => text.replace(/\D/g, '');
+
+/** Tells someone who started from a section that the recipe will end up there. */
+export function GoesIn({ section }: { section: string }) {
+  return (
+    <View style={styles.goesIn}>
+      <Icon name="folder" size={22} />
+      <Text weight="bold" style={{ flexShrink: 1 }}>Goes in {section} when you save it</Text>
+    </View>
+  );
+}
+
+/** Writing, editing and fixing a recipe all use this one form. */
+export function RecipeForm({ title, form, onChange, credit, saveLabel, into, onSave, onBack, note, sections, extra }: {
+  title: string; form: Form; onChange(form: Form): void; credit: Credit | null; saveLabel: string; /** The section it will be filed in. */ into?: string;
+  onSave(recipe: RecipeDraft): Promise<void>; onBack(): void; note?: ReactNode; sections?: ReactNode; extra?: ReactNode;
+}) {
+  const [tab, setTab] = useState<'ingredients' | 'steps'>('ingredients');
+  const [missing, setMissing] = useState<'name' | 'ingredient' | null>(null);
+  const { busy, problem, run } = useTask();
+  const set = (change: Partial<Form>) => { setMissing(null); onChange({ ...form, ...change }); };
+  const setIngredient = (n: number, change: Partial<Ingredient>) => set({ ingredients: form.ingredients.map((x, i) => (i === n ? { ...x, ...change } : x)) });
+  const save = () => {
+    if (!tidy(form.name)) return setMissing('name');
+    if (hasLooseAmount(form)) { setTab('ingredients'); return setMissing('ingredient'); }
+    run(() => onSave(fromForm(form, credit)));
+  };
+
+  return (
+    <Screen
+      title={title} back={onBack} tab={<TwoTabs at={tab} onPick={setTab} />}
+      header={
+        <View style={styles.top}>
+          <PlainField on="green" label="Dish name" placeholder="Like Lemon pasta" value={form.name} onChangeText={(name) => set({ name })} maxLength={DISH_NAME_MAX} autoCapitalize="sentences" />
+          <View style={styles.three}>
+            <PlainField on="green" center label="Total min" placeholder="30" keyboardType="number-pad" maxLength={4} value={form.total} onChangeText={(t) => set({ total: digits(t) })} style={styles.third} />
+            <PlainField on="green" center label="Prep min" placeholder="10" keyboardType="number-pad" maxLength={4} value={form.prep} onChangeText={(t) => set({ prep: digits(t) })} style={styles.third} />
+            <PlainField on="green" center label="Serves" placeholder="2" keyboardType="number-pad" maxLength={3} value={form.serves} onChangeText={(t) => set({ serves: digits(t) })} style={styles.third} />
+          </View>
+        </View>
+      }
+      footer={
+        <>
+          {missing && <Notice>{missing === 'name' ? 'Give the dish a name first. Everything else can wait.' : 'One amount has no ingredient beside it. Add its name, or clear the amount.'}</Notice>}
+          {problem && <Notice>{words[problem]}</Notice>}
+          <Button label={busy ? 'Saving…' : saveLabel} busy={busy} onPress={save} />
+          {extra}
+        </>
+      }
+    >
+      {into && <GoesIn section={into} />}
+      {note}
+      {tab === 'ingredients' ? (
+        <>
+          <Part is="heat" open>
+            <View style={styles.three}>
+              <Toggle label="Stove" icon="stove" on={form.stove} onPress={() => set({ stove: !form.stove })} />
+              <Toggle label="Oven" icon="oven" on={form.oven} onPress={() => set({ oven: !form.oven })} />
+            </View>
+            {(form.stove || form.oven) && (
+              <View style={styles.three}>
+                {form.stove && <PlainField label="Pots and pans" placeholder="1 pot, 1 pan" maxLength={POTS_MAX} value={form.pots} onChangeText={(pots) => set({ pots })} style={styles.third} />}
+                {form.oven && <PlainField label="Oven temperature" unit="°F" placeholder="350" keyboardType="number-pad" maxLength={3} value={form.ovenF} onChangeText={(t) => set({ ovenF: digits(t) })} style={styles.third} />}
+              </View>
+            )}
+          </Part>
+          <Part is="ingredients" open>
+            {form.ingredients.map((x, n) => (
+              <IngredientRow
+                key={n} n={n} value={x} onChange={(change) => setIngredient(n, change)}
+                onRemove={() => set({ ingredients: form.ingredients.filter((_, i) => i !== n) })}
+              />
+            ))}
+            <Button kind="quiet" label="Add an ingredient" onPress={() => set({ ingredients: [...form.ingredients, emptyIngredient()] })} />
+          </Part>
+        </>
+      ) : (
+        <Part is="steps" open>
+          {form.steps.map((step, n) => (
+            <View key={n} style={styles.step}>
+              <PlainField
+                label={`Step ${n + 1}`} placeholder="What happens next?" multiline maxLength={STEP_MAX} value={step} style={{ flex: 1 }}
+                onChangeText={(t) => set({ steps: form.steps.map((s, i) => (i === n ? t : s)) })}
+              />
+              <Remove label={`Remove step ${n + 1}`} onPress={() => set({ steps: form.steps.filter((_, i) => i !== n) })} />
+            </View>
+          ))}
+          <Button kind="quiet" label="Add a step" onPress={() => set({ steps: [...form.steps, ''] })} />
+        </Part>
+      )}
+      {sections && <Part is="sections" open>{sections}</Part>}
+      {credit && <CreditLine credit={credit} note="This always stays." />}
+    </Screen>
+  );
+}
+
+function Toggle({ label, icon, on, onPress }: { label: string; icon: 'stove' | 'oven'; on: boolean; onPress(): void }) {
+  return (
+    <Pressable
+      accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on }} aria-pressed={on} onPress={onPress}
+      style={[styles.toggle, { backgroundColor: on ? color.orange : color.tan }]}
+    >
+      <Icon name={on ? 'check' : icon} />
+      <Text weight="heavy">{label}</Text>
+    </Pressable>
+  );
+}
+
+function Remove({ label, onPress }: { label: string; onPress(): void }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.remove}><Icon name="close" size={22} /></Pressable>;
+}
+
+function IngredientRow({ n, value, onChange, onRemove }: { n: number; value: Ingredient; onChange(change: Partial<Ingredient>): void; onRemove(): void }) {
+  const [choosing, setChoosing] = useState(false);
+  // With large text the name takes its own line, so nothing is squeezed.
+  const roomy = useWindowDimensions().fontScale > 1.2;
+  const which = value.name.trim() || `ingredient ${n + 1}`;
+  const said = measures[value.measure].said;
+  return (
+    <View style={{ gap: 8 }}>
+      {n === 0 && !roomy && (
+        <View style={styles.row} aria-hidden importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+          <Text size={16} weight="bold" style={{ flex: 1 }}>Ingredient</Text>
+          <Text size={16} weight="bold" style={styles.amount}>Amount</Text>
+          <Text size={16} weight="bold" style={styles.measure}>Measure</Text>
+          <View style={styles.remove0} />
+        </View>
+      )}
+      <View style={[styles.row, roomy && { flexWrap: 'wrap' }]}>
+        <PlainField hideLabel label={`Ingredient ${n + 1}`} placeholder="Ingredient" maxLength={INGREDIENT_MAX} value={value.name} onChangeText={(name) => onChange({ name })} style={roomy ? { width: '100%' } : { flex: 1 }} />
+        <PlainField hideLabel center label={`Amount of ${which}`} placeholder="–" maxLength={AMOUNT_MAX} keyboardType="numbers-and-punctuation" value={value.amount} onChangeText={(amount) => onChange({ amount })} style={roomy ? { flex: 1 } : styles.amount} />
+        <Pressable
+          accessibilityRole="button" accessibilityLabel={`Measure for ${which}: ${said}`} accessibilityState={{ expanded: choosing }} onPress={() => setChoosing(!choosing)}
+          style={[styles.pick, roomy ? { flex: 1 } : styles.measure]}
+        >
+          <Text size={16} weight="bold">{value.measure === 'whole' ? 'whole' : measures[value.measure].one}</Text>
+        </Pressable>
+        <Remove label={`Remove ${which}`} onPress={onRemove} />
+      </View>
+      {choosing && (
+        <View style={styles.choices}>
+          {MEASURES.map((m) => <Pill key={m} label={measures[m].said} picked={value.measure === m} onPress={() => { onChange({ measure: m }); setChoosing(false); }} />)}
+        </View>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  goesIn: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  top: { paddingHorizontal: 20, paddingBottom: 18, gap: 14 },
+  three: { flexDirection: 'row', gap: 10 },
+  third: { flex: 1, minWidth: 0 },
+  toggle: { flex: 1, minHeight: 48, borderRadius: 24, paddingHorizontal: 12, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  amount: { width: 64, textAlign: 'center' },
+  measure: { width: 80, textAlign: 'center' },
+  pick: { minHeight: 52, borderRadius: 18, paddingHorizontal: 6, backgroundColor: color.pale, alignItems: 'center', justifyContent: 'center' },
+  remove0: { width: 36 },
+  remove: { width: 44, minHeight: 48, marginRight: -8, alignItems: 'center', justifyContent: 'center' },
+  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  step: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+});

@@ -32,8 +32,8 @@ export default function CreateAccount() {
         </>
       }
     >
-      <Field label="Your name" value={name} onChangeText={setName} placeholder="Like Alex" autoComplete="name" textContentType="name" maxLength={80} />
-      <Field label="Email" value={email} onChangeText={setEmail} placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" textContentType="emailAddress" />
+      <Field label="Your name" value={name} onChangeText={setName} autoComplete="name" textContentType="name" maxLength={80} />
+      <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" textContentType="emailAddress" />
       {problem && <Notice>{words[problem]}</Notice>}
       <PasswordField label="Password" isNew value={password} onChangeText={setPassword} />
     </Screen>

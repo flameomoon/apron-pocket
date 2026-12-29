@@ -17,7 +17,10 @@ const KEY = 'preview-v1';
 export function previewBackend(store: Store): Backend {
   const read = async (): Promise<Saved> => {
     const raw = await store.getItem(KEY);
-    return raw ? (JSON.parse(raw) as Saved) : { accounts: [], current: null };
+    const saved = raw ? (JSON.parse(raw) as Saved) : { accounts: [], current: null };
+    // Kitchens made before recipes existed don't have a list yet.
+    for (const { kitchen } of saved.accounts) if (kitchen) kitchen.recipes ??= [];
+    return saved;
   };
   const write = (saved: Saved) => store.setItem(KEY, JSON.stringify(saved));
   const id = () => Math.random().toString(36).slice(2, 10);
@@ -32,6 +35,11 @@ export function previewBackend(store: Store): Backend {
   const kitchenOf = (account: Account) => {
     if (!account.kitchen) throw new AppError('unknown');
     return account.kitchen;
+  };
+  const recipeOf = (account: Account, recipeId: string) => {
+    const recipe = kitchenOf(account).recipes.find((r) => r.id === recipeId);
+    if (!recipe) throw new AppError('unknown');
+    return recipe;
   };
   const open = async (name: string, email: string) => {
     const saved = await read();
@@ -71,7 +79,7 @@ export function previewBackend(store: Store): Backend {
       const saved = await read();
       await write({ accounts: saved.accounts.filter((a) => a.person.id !== saved.current), current: null });
     },
-    createKitchen: (name) => change((a) => { a.kitchen ??= { id: id(), name: tidy(name), sections: [] }; }),
+    createKitchen: (name) => change((a) => { a.kitchen ??= { id: id(), name: tidy(name), sections: [], recipes: [] }; }),
     renameKitchen: (_, name) => change((a) => { kitchenOf(a).name = tidy(name); }),
     addSections: (_, sections) => change((a) => {
       const kitchen = kitchenOf(a);
@@ -83,6 +91,21 @@ export function previewBackend(store: Store): Backend {
     removeSection: (sectionId) => change((a) => {
       const kitchen = kitchenOf(a);
       kitchen.sections = kitchen.sections.filter((s) => s.id !== sectionId);
+      for (const r of kitchen.recipes) r.sectionIds = r.sectionIds.filter((s) => s !== sectionId);
+    }),
+    async addRecipe(_, recipe) {
+      const added = id();
+      await change((a) => { kitchenOf(a).recipes.unshift({ ...recipe, id: added, sectionIds: [], addedAt: new Date().toISOString() }); });
+      return added;
+    },
+    changeRecipe: (recipeId, recipe) => change((a) => {
+      const now = recipeOf(a, recipeId);
+      Object.assign(now, recipe, { credit: now.credit });
+    }),
+    setRecipeSections: (recipeId, sectionIds) => change((a) => { recipeOf(a, recipeId).sectionIds = sectionIds; }),
+    removeRecipe: (recipeId) => change((a) => {
+      const kitchen = kitchenOf(a);
+      kitchen.recipes = kitchen.recipes.filter((r) => r.id !== recipeId);
     }),
   };
 }

@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 import { APP_NAME } from '../config';
-import type { SectionColor } from '../data/types';
+import type { Measure, SectionColor } from '../data/types';
 import { color, folder } from '../theme';
-import { Text } from './kit';
+import { Text } from './text';
 
 const paths = {
   back: 'M15 5l-7 7 7 7',
@@ -18,19 +18,39 @@ const paths = {
   friends: 'M9 5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7M2.500 19.500c0-3.500 2.800-5.500 6.500-5.500s6.500 2 6.500 5.500M16 5.300a3.500 3.500 0 0 1 0 6.400M18 14.500c2.200.700 3.500 2.500 3.500 5',
   folder: 'M3.5 6h6l2 2.500h9V19h-17z',
   wifi: 'M4 4l16 16M2.5 9.500a14 14 0 0 1 4-2.600M10.500 5.600a14 14 0 0 1 11 3.900M6 13a9 9 0 0 1 4-2.200M15 11.200a9 9 0 0 1 3 1.800M9.500 16.500a4 4 0 0 1 5 0M12 20v.1',
+  clock: 'M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0-17M12 7v5l3.5 2',
+  list: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01',
+  stove: 'M12 3c.5 3.5 5.5 5.5 5.5 11a5.5 5.5 0 0 1-11 0c0-2.5 1.5-4 2.5-5 .3 1.5 1 2.3 2 2.5C11.5 8.5 10.5 6 12 3z',
+  oven: 'M4 4h16v16H4zM4 9h16M7.5 6.5h.01M11 6.5h.01M7.5 12.5h9V17h-9z',
+  camera: 'M4 8h3.5l1.5-2.5h6L16.5 8H20v11H4zM12 9.7a3.3 3.3 0 1 0 0 6.6a3.3 3.3 0 1 0 0-6.6',
+  pencil: 'M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19z',
+  photo: 'M4 5h16v14H4zM4 16l5-5 4 4 2.5-2.5L20 17',
+  website: 'M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0-17M3.5 12h17M12 3.5c5 5 5 12 0 17M12 3.5c-5 5-5 12 0 17',
+  file: 'M6 3.5h8l4 4V20.5H6zM9.5 12h5M9.5 15.5h5',
+  tiktok: 'M8 4h8a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4M10 8.500v7l5.500-3.500z',
+  close: 'M6 6l12 12M18 6L6 18',
+  cup: 'M5 5.5h11V17a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM16 8h1.5a3 3 0 0 1 0 6H16M5 9.5h3.5M5 13h3.5',
+  scale: 'M6 10h12l2 10.5H4zM5 5.5h14M12 5.5V10M14.5 15.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z',
+  tablespoon: 'M12 13V21.5M12 2.5c2.8 0 4.5 2.5 4.5 5.3S14.8 13 12 13 7.5 10.6 7.5 7.8 9.2 2.5 12 2.5z',
+  teaspoon: 'M12 12V20.5M12 5.5c1.5 0 2.5 1.5 2.5 3.2S13.5 12 12 12s-2.5-1.6-2.5-3.3S10.5 5.5 12 5.5z',
+  whole: 'M12 8.5c-2-2-7-1.5-7 3.7C5 16.7 8 20 10 20c1 0 1.3-.5 2-.5s1 .5 2 .5c2 0 5-3.3 5-7.8 0-5.2-5-5.7-7-3.7zM12 8.5c0-2.300 1-4 3-4.700',
+  handful: 'M5 19C5 10 10 5 19 5c0 9-5 14-14 14zM5 19l8-8',
 } as const;
+export const measureIcon: Record<Measure, IconName> = {
+  cup: 'cup', ml: 'cup', g: 'scale', lb: 'scale', oz: 'scale', tbsp: 'tablespoon', tsp: 'teaspoon', taste: 'teaspoon', whole: 'whole', handful: 'handful',
+};
 export type IconName = keyof typeof paths | 'apple';
 
 const APPLE = 'M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701';
 
 /** Icons are always next to words or inside a labeled button, so VoiceOver skips them. */
-export function Icon({ name, size = 24, tint = color.forest }: { name: IconName; size?: number; tint?: string }) {
+export function Icon({ name, size = 24, tint = color.forest, thickness = 2.2, square }: { name: IconName; size?: number; tint?: string; thickness?: number; square?: boolean }) {
   return (
     <View accessible={false} aria-hidden importantForAccessibility="no-hide-descendants">
       <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
         {name === 'apple'
           ? <Path d={APPLE} fill={tint} />
-          : <Path d={paths[name]} stroke={tint} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />}
+          : <Path d={paths[name]} stroke={tint} strokeWidth={thickness} strokeLinecap={square ? 'butt' : 'round'} strokeLinejoin={square ? 'miter' : 'round'} />}
       </Svg>
     </View>
   );

@@ -7,7 +7,22 @@ export const KITCHEN_NAME_MAX = 24;
 export const SECTION_NAME_MAX = 20;
 
 export type Section = { id: string; name: string; color: SectionColor };
-export type Kitchen = { id: string; name: string; sections: Section[] };
+
+export const MEASURES = ['cup', 'g', 'tbsp', 'tsp', 'whole', 'handful', 'lb', 'oz', 'ml', 'taste'] as const;
+export type Measure = (typeof MEASURES)[number];
+/** Amounts are kept as typed, so ½ and "2-3" survive. */
+export type Ingredient = { name: string; amount: string; measure: Measure };
+/** Where a recipe first came from. It can't be changed once the recipe is saved. */
+export type Credit = { from: 'tiktok' | 'website'; name: string; url: string };
+/** A detail nobody gave stays null or empty, never 0. */
+export type RecipeDraft = {
+  name: string; total: number | null; prep: number | null; serves: number | null;
+  stove: boolean; oven: boolean; pots: string; ovenF: number | null;
+  ingredients: Ingredient[]; steps: string[]; credit: Credit | null;
+};
+export type Recipe = RecipeDraft & { id: string; sectionIds: string[]; addedAt: string };
+
+export type Kitchen = { id: string; name: string; sections: Section[]; recipes: Recipe[] };
 export type Person = { id: string; name: string; email: string };
 export type Snapshot = { person: Person | null; kitchen: Kitchen | null };
 
@@ -36,4 +51,10 @@ export interface Backend {
   renameKitchen(kitchenId: string, name: string): Promise<void>;
   addSections(kitchenId: string, sections: { name: string; color: SectionColor }[]): Promise<void>;
   removeSection(sectionId: string): Promise<void>;
+  /** Returns the new recipe's id. */
+  addRecipe(kitchenId: string, recipe: RecipeDraft): Promise<string>;
+  /** Changes everything except the credit. */
+  changeRecipe(recipeId: string, recipe: RecipeDraft): Promise<void>;
+  setRecipeSections(recipeId: string, sectionIds: string[]): Promise<void>;
+  removeRecipe(recipeId: string): Promise<void>;
 }
