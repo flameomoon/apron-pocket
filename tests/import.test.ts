@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { amountsIn, isTikTokLink, readTikTok } from '../src/import/tiktok';
+import { creditFrom, isTikTokLink, readTikTok } from '../src/import/tiktok';
 import { minutes, readRecipePage } from '../src/import/website';
 
 const page = (data: unknown) => `<html><script type="application/ld+json">{"@type":"WebSite"}</script><script class="x" type='application/ld+json'>${JSON.stringify(data)}</script></html>`;
@@ -35,14 +35,17 @@ describe('tiktok', () => {
     expect(isTikTokLink('https://vm.tiktok.com/abc/')).toBe(true);
     for (const bad of ['https://tiktok.com.evil.example/x', 'http://www.tiktok.com/x', 'https://eviltiktok.com/x', 'nope']) expect(isTikTokLink(bad)).toBe(false);
   });
-  it('keeps the creator and caption, and nothing else', async () => {
-    const get = (async () => new Response(JSON.stringify({ title: ' 2 cups flour ', author_name: 'Kay', author_url: 'https://www.tiktok.com/@kay', html: '<x>' }))) as typeof fetch;
-    const link = 'https://www.tiktok.com/@kay/video/1';
-    expect(await readTikTok(link, get)).toEqual({ creator: 'Kay', creatorUrl: 'https://www.tiktok.com/@kay', caption: '2 cups flour', url: link });
-    expect(await readTikTok(link, (async () => new Response('', { status: 404 })) as typeof fetch)).toBeNull();
+  it('takes the creator from a full link and drops tracking', () => {
+    expect(creditFrom('https://www.tiktok.com/@kay.cooks/video/123?lang=en&_t=abc')).toEqual({
+      creator: '@kay.cooks', creatorUrl: 'https://www.tiktok.com/@kay.cooks', url: 'https://www.tiktok.com/@kay.cooks/video/123',
+    });
+    expect(creditFrom('https://www.tiktok.com/@kay')).toBeNull();
   });
-  it('counts amounts in a caption', () => {
-    expect(amountsIn('1 cup rice, 2 tbsp soy, ½ tsp salt and 200g salmon')).toBe(4);
-    expect(amountsIn('the best pasta of 2026!!')).toBe(0);
+  it('follows a short link, but never off TikTok', async () => {
+    const asked: string[] = [];
+    const to = (location: string) => (async (u: string) => { asked.push(u); return new Response(null, { status: 302, headers: { location } }); }) as unknown as typeof fetch;
+    expect((await readTikTok('https://vm.tiktok.com/abc/', to('https://www.tiktok.com/@kay/video/1?x=1')))?.creator).toBe('@kay');
+    expect(await readTikTok('https://vm.tiktok.com/abc/', to('https://evil.example/@kay/video/1'))).toBeNull();
+    expect(asked).toEqual(['https://vm.tiktok.com/abc/', 'https://vm.tiktok.com/abc/']);
   });
 });
