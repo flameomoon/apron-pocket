@@ -1,6 +1,6 @@
-export type TikTokPost = { creator: string; creatorUrl: string | null; caption: string; url: string };
+export type TikTokCredit = { creator: string; creatorUrl: string; url: string };
 
-/** True for TikTok video links, including the short ones its Share button makes. */
+/** True for TikTok links, including the short ones its Share button makes. */
 export function isTikTokLink(link: string): boolean {
   try {
     const { protocol, hostname } = new URL(link);
@@ -8,22 +8,27 @@ export function isTikTokLink(link: string): boolean {
   } catch { return false; }
 }
 
-/** The creator and caption, from the service TikTok offers for showing its posts. The video itself is never fetched. */
-export async function readTikTok(link: string, get: typeof fetch = fetch): Promise<TikTokPost | null> {
+/** The creator named in a full TikTok link, such as tiktok.com/@name/video/123. */
+export function creditFrom(link: string): TikTokCredit | null {
   if (!isTikTokLink(link)) return null;
-  const reply = await get(`https://www.tiktok.com/oembed?url=${encodeURIComponent(link)}`);
-  if (!reply.ok) return null;
-  const post = (await reply.json()) as { title?: unknown; author_name?: unknown; author_url?: unknown };
-  if (typeof post.author_name !== 'string' || !post.author_name) return null;
-  return {
-    creator: post.author_name,
-    creatorUrl: typeof post.author_url === 'string' ? post.author_url : null,
-    caption: typeof post.title === 'string' ? post.title.trim() : '',
-    url: link,
-  };
+  const { pathname } = new URL(link);
+  const handle = /^\/(@[\w.]+)\/(?:video|photo)\/\d+/.exec(pathname)?.[1];
+  return handle ? { creator: handle, creatorUrl: `https://www.tiktok.com/${handle}`, url: `https://www.tiktok.com${pathname}` } : null;
 }
 
-const AMOUNT = /(?:\d|[¼½¾⅓⅔⅛])\s*(?:[-–/]\s*\d+\s*)?(?:cups?|c\.|tbsps?|tablespoons?|tsps?|teaspoons?|grams?|g|kg|ml|oz|ounces?|lbs?|pounds?|cloves?|cans?|sticks?)\b/gi;
-
-/** How many measured amounts a caption holds. Used only to report how often captions contain a recipe. */
-export const amountsIn = (caption: string) => caption.match(AMOUNT)?.length ?? 0;
+/**
+ * The creator to credit, following short links to the full one. The page and video are never read.
+ * TikTok's embed service stopped giving captions (checked Dec 28, 2026), so the recipe has to come from the person:
+ * a screenshot of the caption, or its text pasted in.
+ */
+export async function readTikTok(link: string, get: typeof fetch = fetch): Promise<TikTokCredit | null> {
+  let at = link;
+  for (let hop = 0; hop < 4 && isTikTokLink(at); hop++) {
+    const credit = creditFrom(at);
+    if (credit) return credit;
+    const next = (await get(at, { redirect: 'manual' })).headers.get('location');
+    if (!next) return null;
+    at = new URL(next, at).href;
+  }
+  return null;
+}

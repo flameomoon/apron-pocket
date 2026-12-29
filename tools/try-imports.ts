@@ -3,7 +3,7 @@
  * Usage: npm run try-imports -- links.txt     (one link per line)
  */
 import { readFileSync } from 'node:fs';
-import { amountsIn, isTikTokLink, readTikTok } from '../src/import/tiktok.ts';
+import { isTikTokLink, readTikTok } from '../src/import/tiktok.ts';
 import { readRecipePage } from '../src/import/website.ts';
 
 const file = process.argv[2];
@@ -14,7 +14,7 @@ async function tryOne(link: string): Promise<string> {
   try {
     if (isTikTokLink(link)) {
       const post = await readTikTok(link);
-      return post ? `tiktok   ${post.creator}: ${post.caption.length} characters, ${amountsIn(post.caption)} amounts` : 'tiktok   not readable';
+      return post ? `tiktok   credit to ${post.creator}` : 'tiktok   no creator found';
     }
     const page = await fetch(link, { signal: AbortSignal.timeout(15_000), headers: { 'user-agent': 'Mozilla/5.0 (compatible; RecipeReader/0.1)' } });
     if (!page.ok) return `website  refused (${page.status})`;
