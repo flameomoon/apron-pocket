@@ -4,7 +4,7 @@ import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 import { APP_NAME } from '../config';
 import type { Measure, SectionColor } from '../data/types';
 import { color, folder } from '../theme';
-import { Text } from './kit';
+import { Text } from './text';
 
 const paths = {
   back: 'M15 5l-7 7 7 7',

@@ -15,14 +15,14 @@ With no server connected, the app runs in preview mode. Everything stays on your
 
 ## Run it in Xcode's simulator
 
-You need a Mac with Xcode and an iOS simulator installed, and [CocoaPods](https://cocoapods.org).
+You need a Mac with Xcode and an iOS simulator installed, and [CocoaPods](https://cocoapods.org). If you use nvm, run `nvm use` first.
 
 ```bash
 npm install
 npm run xcode
 ```
 
-This makes the Xcode project in `ios/` and opens it. Pick an iPhone simulator at the top and press Run (▶). The first build takes several minutes. Keep the Terminal window that Xcode opens running, because it sends the app its code. No Apple developer account is needed for a simulator.
+This makes the Xcode project in `ios/` and opens it. Pick an iPhone simulator at the top and press Run (▶). The first build takes several minutes. The app gets its code from Metro, so keep the Terminal window that Xcode opens running. If the app can't load, run `npx expo start --localhost`. No Apple developer account is needed for a simulator.
 
 `npm run ios` does the same without opening Xcode. The `ios/` folder is generated, so change `app.json` instead of editing it, and run `npm run xcode` again after adding a package or changing `app.json`. The simulator has no camera.
 

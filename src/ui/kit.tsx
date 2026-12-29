@@ -1,7 +1,7 @@
 import { useState, type ReactElement, type ReactNode } from 'react';
 import {
   Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text as RNText, TextInput, View,
-  type LayoutChangeEvent, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle,
+  type LayoutChangeEvent, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
 } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,16 +9,9 @@ import Svg, { Path } from 'react-native-svg';
 import { PASSWORD_MIN } from '../data/types';
 import { color, font } from '../theme';
 import { Icon, type IconName } from './art';
+import { Text, Title } from './text';
 
-type Weight = 'medium' | 'semibold' | 'bold' | 'heavy';
-
-export function Text({ size = 17, weight = 'semibold', tint = color.forest, style, ...props }: TextProps & { size?: number; weight?: Weight; tint?: string }) {
-  return <RNText {...props} style={[{ fontFamily: font[weight], fontSize: size, lineHeight: size * 1.35, color: tint }, style]} />;
-}
-
-export function Title({ size = 25, tint = color.forest, style, ...props }: TextProps & { size?: number; tint?: string }) {
-  return <RNText accessibilityRole="header" {...props} style={[{ fontFamily: font.display, fontSize: size, lineHeight: size * 1.22, color: tint }, style]} />;
-}
+export { Text, Title };
 
 export function Button({ label, onPress, kind = 'main', disabled, busy }: { label: string; onPress(): void; kind?: 'main' | 'quiet'; disabled?: boolean; busy?: boolean }) {
   const main = kind === 'main';
