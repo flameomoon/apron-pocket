@@ -46,7 +46,13 @@ function Screens() {
           <Stack.Screen name="friends" options={{ animation: 'fade' }} />
           <Stack.Screen name="sections" />
           <Stack.Screen name="new-section" />
-          <Stack.Screen name="add" />
+          <Stack.Screen name="add" options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
+          {/* The back swipe is off where it would throw away something typed. */}
+          <Stack.Screen name="write" />
+          <Stack.Screen name="bring-in" options={{ gestureEnabled: false }} />
+          <Stack.Screen name="tabbed" options={{ gestureEnabled: false }} />
+          <Stack.Screen name="recipe" />
+          <Stack.Screen name="edit-recipe" options={{ gestureEnabled: false }} />
           <Stack.Screen name="settings" />
           <Stack.Screen name="delete-account" />
         </Stack.Protected>

@@ -18,6 +18,16 @@ export function SectionStrip({ sections, picked, onPick }: { sections: Section[]
   );
 }
 
+/** Ingredients and Steps, side by side where a green header meets the page. */
+export function TwoTabs({ at, onPick }: { at: 'ingredients' | 'steps'; onPick(tab: 'ingredients' | 'steps'): void }) {
+  return (
+    <View accessibilityRole="tablist" style={styles.two}>
+      <Tab first label="Ingredients" fill={at === 'ingredients' ? color.cream : color.pale} selected={at === 'ingredients'} onPress={() => onPick('ingredients')} />
+      <Tab label="Steps" fill={at === 'steps' ? color.cream : color.orange} selected={at === 'steps'} onPress={() => onPick('steps')} />
+    </View>
+  );
+}
+
 function Tab({ label, fill, selected, first, plus, onPress }: { label: string; fill: string; selected?: boolean; first?: boolean; plus?: boolean; onPress(): void }) {
   const [{ w, h }, setBox] = useState({ w: 0, h: 0 });
   return (
@@ -38,6 +48,7 @@ function Tab({ label, fill, selected, first, plus, onPress }: { label: string; f
 
 const styles = StyleSheet.create({
   strip: { alignItems: 'flex-end', paddingRight: 16 },
+  two: { flexDirection: 'row', alignItems: 'flex-end' },
   tab: { minHeight: 48, minWidth: 80, paddingHorizontal: 34, paddingVertical: 8, marginLeft: -24, alignItems: 'center', justifyContent: 'center' },
   selected: { minHeight: 54, zIndex: 2 },
   underline: { textDecorationLine: 'underline' },

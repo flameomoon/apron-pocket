@@ -28,6 +28,6 @@ npm run try-imports -- links.txt                   # one recipe or TikTok link p
 | --- | --- |
 | `app/` | One file for each screen |
 | `src/ui/` | Shared pieces such as buttons, text boxes, folder tabs and the logo |
-| `src/data/` | Accounts, kitchens and sections, with a preview version and a Supabase version |
-| `src/import/` | Readers for recipe websites and TikTok credit |
+| `src/data/` | Accounts, kitchens, sections and recipes, with a preview version and a Supabase version |
+| `src/import/` | Readers for recipe websites and TikTok credit, plus the pretend recipe used until imports are connected |
 | `supabase/` | The database, its privacy rules, and the tests for them |

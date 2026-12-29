@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type ReactElement, type ReactNode } from 'react';
 import {
   Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text as RNText, TextInput, View,
   type LayoutChangeEvent, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle,
@@ -74,7 +74,7 @@ export function FolderLabel({ children }: { children: string }) {
 
 /** Green header, cream page, buttons at the bottom. Everything scrolls, so nothing is cut off at large text sizes. */
 export function Screen({ title, back, tab, header, hero, children, footer }: {
-  title?: string; back?: () => void; tab: string; header?: ReactNode; hero?: ReactNode; children?: ReactNode; footer?: ReactNode;
+  title?: string; back?: () => void; tab: string | ReactElement; header?: ReactNode; hero?: ReactNode; children?: ReactNode; footer?: ReactNode;
 }) {
   const inset = useSafeAreaInsets();
   return (
@@ -89,7 +89,7 @@ export function Screen({ title, back, tab, header, hero, children, footer }: {
             </View>
           )}
           {header}
-          <FolderLabel>{tab}</FolderLabel>
+          {typeof tab === 'string' ? <FolderLabel>{tab}</FolderLabel> : tab}
         </View>
         <View style={styles.body}>{children}</View>
         {footer && <View style={[styles.footer, { paddingBottom: Math.max(inset.bottom, 22) }]}>{footer}</View>}
@@ -112,6 +112,26 @@ export function Field({ label, plain, right, style, ...props }: TextInputProps &
           style={[styles.input, style]}
         />
         {right}
+      </View>
+    </View>
+  );
+}
+
+/** The rounder box with its label above, used only on the recipe forms. */
+export function PlainField({ label, on = 'page', center, unit, hideLabel, style, ...props }: TextInputProps & { label: string; on?: 'green' | 'page'; center?: boolean; unit?: string; hideLabel?: boolean }) {
+  const [focused, setFocused] = useState(false);
+  return (
+    <View style={style as StyleProp<ViewStyle>}>
+      {!hideLabel && <Text weight="bold" tint={on === 'green' ? color.paper : color.forest} size={on === 'green' ? 19 : 16} aria-hidden importantForAccessibility="no" style={styles.plainLabel}>{label}</Text>}
+      <View style={[styles.plainBox, { backgroundColor: on === 'green' ? color.paper : color.pale, borderColor: focused ? color.forest : 'transparent' }]}>
+        <TextInput
+          accessibilityLabel={label} placeholderTextColor={color.deepSage} selectionColor={color.deepSage}
+          {...props}
+          onFocus={(e) => { setFocused(true); props.onFocus?.(e); }}
+          onBlur={(e) => { setFocused(false); props.onBlur?.(e); }}
+          style={[styles.plainInput, center && { textAlign: 'center', paddingHorizontal: 4 }, props.multiline && { minHeight: 76, textAlignVertical: 'top' }]}
+        />
+        {unit && <Text weight="bold" aria-hidden style={{ paddingRight: 14 }}>{unit}</Text>}
       </View>
     </View>
   );
@@ -201,6 +221,10 @@ const styles = StyleSheet.create({
   fieldBox: { minHeight: 56, flexDirection: 'row', alignItems: 'center', borderTopRightRadius: 16, borderBottomLeftRadius: 5, borderBottomRightRadius: 5, backgroundColor: color.paper, borderBottomWidth: 3, borderBottomColor: color.deepSage },
   fieldFocused: { borderBottomColor: color.forest, backgroundColor: '#FFFFFF' },
   input: { flex: 1, minWidth: 0, minHeight: 53, paddingHorizontal: 20, paddingVertical: 10, fontFamily: font.bold, fontSize: 19, color: color.forest },
+  plainLabel: { marginBottom: 6 },
+  plainBox: { minHeight: 52, borderRadius: 18, borderWidth: 2, flexDirection: 'row', alignItems: 'center' },
+  // The box's own border shows focus, so the browser's outline is off.
+  plainInput: { outlineWidth: 0, flex: 1, minWidth: 0, minHeight: 48, paddingHorizontal: 12, paddingVertical: 10, fontFamily: font.bold, fontSize: 17, color: color.forest },
   show: { minHeight: 44, minWidth: 64, alignItems: 'center', justifyContent: 'center', marginRight: 8 },
   dot: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   notice: { flexDirection: 'row', gap: 10, paddingHorizontal: 14, paddingVertical: 11, borderRadius: 16, backgroundColor: color.peach },
