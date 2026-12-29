@@ -1,21 +1,24 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { sameSections, sectionFor, stillThere } from '../src/data/filing';
 import { useSession, useTask } from '../src/session';
-import { Button, goBack, Notice, Pill, Screen, Text, Title } from '../src/ui/kit';
+import { Button, goBack, Notice, Screen, Text, Title } from '../src/ui/kit';
+import { SectionPills } from '../src/ui/section-pills';
 import { words } from '../src/ui/words';
 
 /** Shown after a new recipe is saved, and again from the recipe page to change its sections. */
 export default function Tabbed() {
-  const { id, change } = useLocalSearchParams<{ id: string; change?: string }>();
+  const { id, change, into } = useLocalSearchParams<{ id: string; change?: string; into?: string }>();
   const { backend, kitchen, refresh } = useSession();
   const { busy, problem, run } = useTask();
   const recipe = kitchen!.recipes.find((r) => r.id === id);
-  const [picked, setPicked] = useState(recipe?.sectionIds ?? []);
-  const leave = () => (change ? goBack('/kitchen') : router.replace('/kitchen'));
+  // A recipe started inside a section is filed there, and this offers any others.
+  const home = sectionFor(kitchen!, into);
+  const [picked, setPicked] = useState([...new Set([...(recipe?.sectionIds ?? []), ...(home ? [home.id] : [])])]);
+  const leave = () => (change ? goBack('/kitchen') : router.replace({ pathname: '/kitchen', params: { section: home?.id } }));
   const done = () => run(async () => {
-    const still = picked.filter((s) => kitchen!.sections.some((x) => x.id === s));
-    if ([...still].sort().join() !== [...recipe!.sectionIds].sort().join()) {
+    const still = stillThere(kitchen!, picked);
+    if (!sameSections(still, recipe!.sectionIds)) {
       await backend.setRecipeSections(id, still);
       await refresh();
     }
@@ -33,15 +36,8 @@ export default function Tabbed() {
       }
     >
       {!change && <Title size={29}>Tabbed.</Title>}
-      <Text size={18}>Which sections does it go in? It’s always in All.</Text>
-      <View style={styles.pills}>
-        {kitchen!.sections.map((s) => (
-          <Pill key={s.id} label={s.name} picked={picked.includes(s.id)} onPress={() => setPicked(picked.includes(s.id) ? picked.filter((x) => x !== s.id) : [...picked, s.id])} />
-        ))}
-        <Pill label="New section" icon="plus" onPress={() => router.push('/new-section')} />
-      </View>
+      <Text size={18}>{home ? `It’s in ${home.name}. Want it in any others?` : 'Which sections does it go in? It’s always in All.'}</Text>
+      <SectionPills picked={picked} onPick={setPicked} />
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({ pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 } });

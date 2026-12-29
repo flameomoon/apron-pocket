@@ -8,15 +8,26 @@ import { color } from '../theme';
 import { Icon } from './art';
 import { CreditLine } from './recipe-view';
 import { Button, Notice, Pill, PlainField, Screen, Text } from './kit';
+import { Part } from './part';
 import { TwoTabs } from './section-strip';
 import { words } from './words';
 
 const digits = (text: string) => text.replace(/\D/g, '');
 
+/** Tells someone who started from a section that the recipe will end up there. */
+export function GoesIn({ section }: { section: string }) {
+  return (
+    <View style={styles.goesIn}>
+      <Icon name="folder" size={22} />
+      <Text weight="bold" style={{ flexShrink: 1 }}>Goes in {section} when you save it</Text>
+    </View>
+  );
+}
+
 /** Writing, editing and fixing a recipe all use this one form. */
-export function RecipeForm({ title, form, onChange, credit, saveLabel, onSave, onBack, note, extra }: {
-  title: string; form: Form; onChange(form: Form): void; credit: Credit | null; saveLabel: string;
-  onSave(recipe: RecipeDraft): Promise<void>; onBack(): void; note?: ReactNode; extra?: ReactNode;
+export function RecipeForm({ title, form, onChange, credit, saveLabel, into, onSave, onBack, note, sections, extra }: {
+  title: string; form: Form; onChange(form: Form): void; credit: Credit | null; saveLabel: string; /** The section it will be filed in. */ into?: string;
+  onSave(recipe: RecipeDraft): Promise<void>; onBack(): void; note?: ReactNode; sections?: ReactNode; extra?: ReactNode;
 }) {
   const [tab, setTab] = useState<'ingredients' | 'steps'>('ingredients');
   const [missing, setMissing] = useState<'name' | 'ingredient' | null>(null);
@@ -51,29 +62,34 @@ export function RecipeForm({ title, form, onChange, credit, saveLabel, onSave, o
         </>
       }
     >
+      {into && <GoesIn section={into} />}
       {note}
       {tab === 'ingredients' ? (
         <>
-          <View style={styles.three}>
-            <Toggle label="Stove" icon="stove" on={form.stove} onPress={() => set({ stove: !form.stove })} />
-            <Toggle label="Oven" icon="oven" on={form.oven} onPress={() => set({ oven: !form.oven })} />
-          </View>
-          {(form.stove || form.oven) && (
+          <Part is="heat" open>
             <View style={styles.three}>
-              {form.stove && <PlainField label="Pots and pans" placeholder="1 pot, 1 pan" maxLength={POTS_MAX} value={form.pots} onChangeText={(pots) => set({ pots })} style={styles.third} />}
-              {form.oven && <PlainField label="Oven temperature" unit="°F" placeholder="350" keyboardType="number-pad" maxLength={3} value={form.ovenF} onChangeText={(t) => set({ ovenF: digits(t) })} style={styles.third} />}
+              <Toggle label="Stove" icon="stove" on={form.stove} onPress={() => set({ stove: !form.stove })} />
+              <Toggle label="Oven" icon="oven" on={form.oven} onPress={() => set({ oven: !form.oven })} />
             </View>
-          )}
-          {form.ingredients.map((x, n) => (
-            <IngredientRow
-              key={n} n={n} value={x} onChange={(change) => setIngredient(n, change)}
-              onRemove={() => set({ ingredients: form.ingredients.filter((_, i) => i !== n) })}
-            />
-          ))}
-          <Button kind="quiet" label="Add an ingredient" onPress={() => set({ ingredients: [...form.ingredients, emptyIngredient()] })} />
+            {(form.stove || form.oven) && (
+              <View style={styles.three}>
+                {form.stove && <PlainField label="Pots and pans" placeholder="1 pot, 1 pan" maxLength={POTS_MAX} value={form.pots} onChangeText={(pots) => set({ pots })} style={styles.third} />}
+                {form.oven && <PlainField label="Oven temperature" unit="°F" placeholder="350" keyboardType="number-pad" maxLength={3} value={form.ovenF} onChangeText={(t) => set({ ovenF: digits(t) })} style={styles.third} />}
+              </View>
+            )}
+          </Part>
+          <Part is="ingredients" open>
+            {form.ingredients.map((x, n) => (
+              <IngredientRow
+                key={n} n={n} value={x} onChange={(change) => setIngredient(n, change)}
+                onRemove={() => set({ ingredients: form.ingredients.filter((_, i) => i !== n) })}
+              />
+            ))}
+            <Button kind="quiet" label="Add an ingredient" onPress={() => set({ ingredients: [...form.ingredients, emptyIngredient()] })} />
+          </Part>
         </>
       ) : (
-        <>
+        <Part is="steps" open>
           {form.steps.map((step, n) => (
             <View key={n} style={styles.step}>
               <PlainField
@@ -84,8 +100,9 @@ export function RecipeForm({ title, form, onChange, credit, saveLabel, onSave, o
             </View>
           ))}
           <Button kind="quiet" label="Add a step" onPress={() => set({ steps: [...form.steps, ''] })} />
-        </>
+        </Part>
       )}
+      {sections && <Part is="sections" open>{sections}</Part>}
       {credit && <CreditLine credit={credit} note="This always stays." />}
     </Screen>
   );
@@ -144,6 +161,7 @@ function IngredientRow({ n, value, onChange, onRemove }: { n: number; value: Ing
 }
 
 const styles = StyleSheet.create({
+  goesIn: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   top: { paddingHorizontal: 20, paddingBottom: 18, gap: 14 },
   three: { flexDirection: 'row', gap: 10 },
   third: { flex: 1, minWidth: 0 },

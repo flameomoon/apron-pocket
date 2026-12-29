@@ -7,6 +7,7 @@ import { useSession } from '../src/session';
 import { color, folder } from '../src/theme';
 import { Icon } from '../src/ui/art';
 import { Button, goBack, RoundButton, Screen, Text, TextLink, Title } from '../src/ui/kit';
+import { Part } from '../src/ui/part';
 import { AtAGlance, CreditLine, Ingredients, Steps } from '../src/ui/recipe-view';
 import { TwoTabs } from '../src/ui/section-strip';
 
@@ -46,10 +47,10 @@ export default function RecipePage() {
         <>
           <AtAGlance recipe={recipe} />
           <Ingredients recipe={recipe} />
-          <View>
-            <Text size={18}>{sections.length ? `In ${sections.map((s) => s.name).join(', ')}` : 'Not in a section yet'}</Text>
+          <Part is="sections">
+            <Text size={18} style={{ paddingTop: 8 }}>{sections.length ? `In ${sections.map((s) => s.name).join(', ')}` : 'Not in a section yet'}</Text>
             <TextLink label="Change sections" onPress={() => router.push({ pathname: '/tabbed', params: { id, change: '1' } })} />
-          </View>
+          </Part>
         </>
       )}
     </Screen>

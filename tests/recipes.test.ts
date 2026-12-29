@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { previewBackend } from '../src/data/preview';
+import { sameSections, saveNew, stillThere } from '../src/data/filing';
 import { addedText, amountText, emptyForm, fromForm, hasLooseAmount, isEmptyForm, isMany, toForm } from '../src/data/recipes';
 import type { Backend, RecipeDraft } from '../src/data/types';
 import { creditForLink, webAddress } from '../src/import/link';
@@ -80,5 +81,37 @@ describe('saved recipes', () => {
   it('opens a kitchen saved before recipes existed', async () => {
     raw = raw!.replace(',"recipes":[]', '');
     expect((await kitchen()).recipes).toEqual([]);
+  });
+});
+
+describe('filing a new recipe', () => {
+  let backend: Backend;
+  const kitchen = async () => (await backend.load()).kitchen!;
+  beforeEach(async () => {
+    const store = new Map<string, string>();
+    backend = previewBackend({ getItem: async (k) => store.get(k) ?? null, setItem: async (k, v) => void store.set(k, v) });
+    await backend.signUp('Alex', 'alex@example.com', 'longenough');
+    await backend.createKitchen('Two Forks');
+    await backend.addSections((await kitchen()).id, [{ name: 'Baking', color: 'orange' }, { name: 'Soups', color: 'blue' }]);
+  });
+  it('puts it in the section it was started from', async () => {
+    const [baking] = (await kitchen()).sections;
+    await saveNew(backend, await kitchen(), soup, baking!.id);
+    expect((await kitchen()).recipes[0]!.sectionIds).toEqual([baking!.id]);
+  });
+  it('leaves it unfiled without a section, or when that section is gone', async () => {
+    await saveNew(backend, await kitchen(), soup);
+    await saveNew(backend, await kitchen(), soup, 'gone');
+    expect((await kitchen()).recipes.map((r) => r.sectionIds)).toEqual([[], []]);
+  });
+  it('does not fail once the recipe is saved, so it is never saved twice', async () => {
+    const now = await kitchen();
+    await saveNew({ ...backend, setRecipeSections: () => Promise.reject(new Error('offline')) }, now, soup, now.sections[0]!.id);
+    expect((await kitchen()).recipes).toHaveLength(1);
+  });
+  it('compares sections in any order, and forgets removed ones', async () => {
+    expect([sameSections(['a', 'b'], ['b', 'a']), sameSections(['a'], ['a', 'b'])]).toEqual([true, false]);
+    const now = await kitchen();
+    expect(stillThere(now, [now.sections[1]!.id, 'gone'])).toEqual([now.sections[1]!.id]);
   });
 });

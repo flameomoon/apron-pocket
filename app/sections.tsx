@@ -49,7 +49,11 @@ export default function Sections() {
               <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${s.name}`} onPress={() => setAsking(s.id)}>
                 <FolderCard name={s.name} note="Tap to remove" tint={s.color} />
               </Pressable>
-            ) : <View accessible accessibilityLabel={`${s.name}, ${note(s.id)}`}><FolderCard name={s.name} note={note(s.id)} tint={s.color} /></View>}
+            ) : (
+              <Pressable accessibilityRole="button" accessibilityLabel={`${s.name}, ${note(s.id)}`} onPress={() => router.dismissTo({ pathname: '/kitchen', params: { section: s.id } })}>
+                <FolderCard name={s.name} note={note(s.id)} tint={s.color} />
+              </Pressable>
+            )}
           </View>
         ))}
         {!editing && (

@@ -7,7 +7,7 @@ import { Text } from './kit';
 
 export const NAV_SPACE = 128;
 
-export function NavBar({ at }: { at: 'kitchen' | 'friends' }) {
+export function NavBar({ at, into }: { at: 'kitchen' | 'friends'; /** The section that's open, so a new recipe goes there. */ into?: string }) {
   const inset = useSafeAreaInsets();
   const tab = (to: 'kitchen' | 'friends', label: string, icon: 'pot' | 'friends') => (
     <Pressable
@@ -21,8 +21,8 @@ export function NavBar({ at }: { at: 'kitchen' | 'friends' }) {
   return (
     <View accessibilityRole="tablist" style={[styles.bar, { bottom: Math.max(inset.bottom, 18) }]}>
       {tab('kitchen', 'Our recipes', 'pot')}
-      <Pressable accessibilityRole="button" accessibilityLabel="Add a dish" onPress={() => router.push('/add')} style={styles.plus}>
-        <Icon name="plus" size={36} tint={color.paper} />
+      <Pressable accessibilityRole="button" accessibilityLabel="Add a dish" onPress={() => router.push({ pathname: '/add', params: { into } })} style={styles.plus}>
+        <Icon name="plus" size={40} thickness={4} tint={color.paper} />
       </Pressable>
       {tab('friends', 'Friends’ kitchens', 'friends')}
     </View>

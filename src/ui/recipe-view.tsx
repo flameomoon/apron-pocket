@@ -5,6 +5,7 @@ import type { Credit, RecipeDraft } from '../data/types';
 import { color } from '../theme';
 import { Icon, measureIcon, type IconName } from './art';
 import { Text, Title } from './kit';
+import { Part } from './part';
 
 export const creditText = ({ from, name }: Credit) => `Originally from ${name}${from === 'tiktok' ? ' on TikTok' : ''}`;
 
@@ -49,34 +50,30 @@ function Block({ icon, fill, note, children }: { icon: IconName; fill: string; n
 
 export function Ingredients({ recipe }: { recipe: RecipeDraft }) {
   return (
-    <View>
-      <View style={styles.need}>
-        <Text size={18} weight="heavy" accessibilityRole="header" style={{ flexShrink: 1 }}>Everything you need</Text>
-        {recipe.serves && <Text size={18} weight="heavy">Serves {recipe.serves}</Text>}
-      </View>
-      {recipe.ingredients.length === 0 && <Text size={18}>No ingredients yet.</Text>}
+    <Part is="ingredients" aside={recipe.serves ? `Serves ${recipe.serves}` : undefined}>
+      {recipe.ingredients.length === 0 && <Text size={18} style={styles.none}>No ingredients yet.</Text>}
       {recipe.ingredients.map((x, n) => (
-        <View key={n} accessible accessibilityLabel={[x.name, amountText(x)].filter(Boolean).join(', ')} style={styles.line}>
+        <View key={n} accessible accessibilityLabel={[x.name, amountText(x)].filter(Boolean).join(', ')} style={[styles.line, n > 0 && styles.rule]}>
           <Icon name={measureIcon[x.measure]} tint={color.deepSage} />
           <Text weight="bold" style={{ flex: 1 }}>{x.name}</Text>
           <Text weight="bold" tint={color.deepSage}>{amountText(x)}</Text>
         </View>
       ))}
-    </View>
+    </Part>
   );
 }
 
 export function Steps({ steps }: { steps: string[] }) {
-  if (steps.length === 0) return <Text size={18}>No steps yet.</Text>;
   return (
-    <View>
+    <Part is="steps" aside={steps.length ? countOf(steps.length, 'step') : undefined}>
+      {steps.length === 0 && <Text size={18} style={styles.none}>No steps yet.</Text>}
       {steps.map((step, n) => (
-        <View key={n} accessible accessibilityLabel={`Step ${n + 1}. ${step}`} style={[styles.line, styles.step]}>
-          <Title accessibilityRole="text" style={{ minWidth: 30 }}>{n + 1}</Title>
-          <Text size={18} style={{ flex: 1 }}>{step}</Text>
+        <View key={n} accessible accessibilityLabel={`Step ${n + 1}. ${step}`} style={[styles.line, styles.step, n > 0 && styles.rule]}>
+          <View style={styles.number}><Title size={17} accessibilityRole="text" maxFontSizeMultiplier={1.4}>{n + 1}</Title></View>
+          <Text size={18} style={styles.words}>{step}</Text>
         </View>
       ))}
-    </View>
+    </Part>
   );
 }
 
@@ -86,7 +83,10 @@ const styles = StyleSheet.create({
   blocks: { flexDirection: 'row', gap: 10 },
   block: { flex: 1, minHeight: 116, paddingVertical: 11, paddingLeft: 12, paddingRight: 6, borderRadius: 20 },
   big: { flexGrow: 1, minHeight: 40, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 4 },
-  need: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, marginBottom: 4 },
-  line: { minHeight: 44, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderBottomColor: color.line },
+  none: { paddingVertical: 10 },
+  line: { minHeight: 44, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  rule: { borderTopWidth: 1, borderTopColor: color.line },
   step: { alignItems: 'flex-start', gap: 14, paddingVertical: 12 },
+  number: { minWidth: 36, minHeight: 36, borderRadius: 18, backgroundColor: color.peach, alignItems: 'center', justifyContent: 'center' },
+  words: { flex: 1, paddingTop: 5 },
 });

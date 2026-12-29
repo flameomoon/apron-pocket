@@ -1,11 +1,15 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { sectionFor } from '../src/data/filing';
+import { useSession } from '../src/session';
 import { color } from '../src/theme';
 import { Icon, type IconName } from '../src/ui/art';
 import { FolderLabel, goBack, Text, Title } from '../src/ui/kit';
 
 export default function Add() {
+  const { into } = useLocalSearchParams<{ into?: string }>();
+  const section = sectionFor(useSession().kitchen!, into);
   const inset = useSafeAreaInsets();
   const lead = (label: string, note: string, icon: IconName, fill: string, onPress: () => void) => (
     <Pressable accessibilityRole="button" accessibilityLabel={`${label}. ${note}`} onPress={onPress} style={[styles.lead, { backgroundColor: fill }]}>
@@ -14,7 +18,7 @@ export default function Add() {
     </Pressable>
   );
   const other = (label: string, icon: IconName, from: 'photos' | 'website' | 'file' | 'tiktok') => (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => router.replace({ pathname: '/bring-in', params: { from } })} style={styles.other}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => router.replace({ pathname: '/bring-in', params: { from, into } })} style={styles.other}>
       <Icon name={icon} size={26} />
       <Text size={18} weight="heavy" style={{ flexShrink: 1 }}>{label}</Text>
     </Pressable>
@@ -23,12 +27,12 @@ export default function Add() {
     <View style={styles.fill}>
       <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => goBack('/kitchen')} style={[styles.shade, { minHeight: Math.max(inset.top, 20) + 44 }]} />
       <View style={styles.sheet} accessibilityViewIsModal>
-        <FolderLabel>Add a recipe</FolderLabel>
+        <FolderLabel>{section ? `Add to ${section.name}` : 'Add a recipe'}</FolderLabel>
         <ScrollView style={styles.page} contentContainerStyle={[styles.body, { paddingBottom: Math.max(inset.bottom, 24) }]} bounces={false}>
           <Title>What are you adding?</Title>
           <View style={styles.two}>
-            {lead('Take a photo', 'Card or cookbook', 'camera', color.orange, () => router.replace({ pathname: '/bring-in', params: { from: 'camera' } }))}
-            {lead('Write it', 'Type it in yourself', 'pencil', '#B4C8C9', () => router.replace('/write'))}
+            {lead('Take a photo', 'Card or cookbook', 'camera', color.orange, () => router.replace({ pathname: '/bring-in', params: { from: 'camera', into } }))}
+            {lead('Write it', 'Type it in yourself', 'pencil', '#B4C8C9', () => router.replace({ pathname: '/write', params: { into } }))}
           </View>
           <Text size={18} weight="bold">Or bring one in from</Text>
           <View style={styles.two}>{other('Your photos', 'photo', 'photos')}{other('A website', 'website', 'website')}</View>

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import type { Section } from '../data/types';
 import { color, folder } from '../theme';
@@ -9,10 +9,15 @@ import { Text } from './kit';
 
 /** The folder tabs across the top of the kitchen: All, each section, then a plus. */
 export function SectionStrip({ sections, picked, onPick }: { sections: Section[]; picked: string | null; onPick(id: string | null): void }) {
+  const strip = useRef<ScrollViewInstance>(null);
+  const [places, setPlaces] = useState<Record<string, number>>({});
+  const place = picked === null ? 0 : places[picked];
+  // Brings the open section into view when it was picked somewhere else.
+  useEffect(() => { if (place !== undefined) strip.current?.scrollTo({ x: Math.max(place - 40, 0), animated: true }); }, [place]);
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={styles.strip}>
+    <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={styles.strip}>
       <Tab first label="All" fill={color.cream} selected={picked === null} onPress={() => onPick(null)} />
-      {sections.map((s) => <Tab key={s.id} label={s.name} fill={folder[s.color].fill} selected={picked === s.id} onPress={() => onPick(s.id)} />)}
+      {sections.map((s) => <Tab key={s.id} label={s.name} fill={folder[s.color].fill} selected={picked === s.id} onPress={() => onPick(s.id)} onPlace={(x) => setPlaces((now) => (now[s.id] === x ? now : { ...now, [s.id]: x }))} />)}
       <Tab label="Add a section" plus fill={color.paper} onPress={() => router.push('/new-section')} />
     </ScrollView>
   );
@@ -28,12 +33,12 @@ export function TwoTabs({ at, onPick }: { at: 'ingredients' | 'steps'; onPick(ta
   );
 }
 
-function Tab({ label, fill, selected, first, plus, onPress }: { label: string; fill: string; selected?: boolean; first?: boolean; plus?: boolean; onPress(): void }) {
+function Tab({ label, fill, selected, first, plus, onPress, onPlace }: { label: string; fill: string; selected?: boolean; first?: boolean; plus?: boolean; onPress(): void; onPlace?(x: number): void }) {
   const [{ w, h }, setBox] = useState({ w: 0, h: 0 });
   return (
     <Pressable
       accessibilityRole={plus ? 'button' : 'tab'} accessibilityLabel={label} accessibilityState={plus ? {} : { selected: !!selected }} onPress={onPress}
-      onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+      onLayout={({ nativeEvent: { layout } }) => { setBox({ w: layout.width, h: layout.height }); onPlace?.(layout.x); }}
       style={[styles.tab, first && { marginLeft: 0, paddingLeft: 24 }, selected ? styles.selected : null]}
     >
       {w > 0 && (

@@ -1,5 +1,6 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { saveNew, sectionFor } from '../src/data/filing';
 import { emptyForm, isEmptyForm, type RecipeForm as Form } from '../src/data/recipes';
 import { forgetWriting, keepWriting, unfinished } from '../src/data/writing';
 import { useSession } from '../src/session';
@@ -8,7 +9,9 @@ import { RecipeForm } from '../src/ui/recipe-form';
 
 export default function Write() {
   const { backend, refresh, ...session } = useSession();
-  const kitchenId = session.kitchen!.id;
+  const { into } = useLocalSearchParams<{ into?: string }>();
+  const kitchen = session.kitchen!;
+  const kitchenId = kitchen.id;
   const [form, setForm] = useState<Form | null>(null);
   const [pickedUp, setPickedUp] = useState(false);
   useEffect(() => {
@@ -22,7 +25,7 @@ export default function Write() {
   };
   return (
     <RecipeForm
-      title="Write a recipe" form={form} onChange={change} credit={null} saveLabel="Save to our recipes" onBack={() => goBack('/kitchen')}
+      title="Write a recipe" form={form} onChange={change} credit={null} saveLabel="Save to our recipes" into={sectionFor(kitchen, into)?.name} onBack={() => goBack('/kitchen')}
       note={pickedUp && (
         <>
           <Text size={18}>Here’s the recipe you started. It’s kept on this phone until you save it.</Text>
@@ -30,10 +33,10 @@ export default function Write() {
         </>
       )}
       onSave={async (recipe) => {
-        const id = await backend.addRecipe(kitchenId, recipe);
+        const id = await saveNew(backend, kitchen, recipe, into);
         await forgetWriting(kitchenId);
         await refresh();
-        router.replace({ pathname: '/tabbed', params: { id } });
+        router.replace({ pathname: '/tabbed', params: { id, into } });
       }}
     />
   );

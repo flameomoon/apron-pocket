@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { countOf } from '../src/data/recipes';
@@ -18,7 +18,9 @@ export default function KitchenScreen() {
   const inset = useSafeAreaInsets();
   const fresh = kitchen.sections.length === 0 && kitchen.recipes.length === 0;
   const top = Math.max(inset.top, 20) + 8;
-  const [picked, setPicked] = useState<string | null>(null);
+  const { section: opened } = useLocalSearchParams<{ section?: string }>();
+  const [picked, setPicked] = useState<string | null>(opened ?? null);
+  useEffect(() => { if (opened) { setPicked(opened); router.setParams({ section: undefined }); } }, [opened]);
   const section = kitchen.sections.find((s) => s.id === picked);
   const dishes = section ? kitchen.recipes.filter((r) => r.sectionIds.includes(section.id)) : kitchen.recipes;
   const settings = (
@@ -64,12 +66,12 @@ export default function KitchenScreen() {
             <View style={styles.body}>
               <Title>{section ? `Nothing in ${section.name} yet.` : 'Ready to fill.'}</Title>
               <Text size={18}>Your dishes will show up here.</Text>
-              <Button label={section ? 'Add a dish' : 'Add your first dish'} onPress={() => router.push('/add')} />
+              <Button label={section ? 'Add a dish' : 'Add your first dish'} onPress={() => router.push({ pathname: '/add', params: { into: section?.id } })} />
             </View>
           }
         />
       )}
-      <NavBar at="kitchen" />
+      <NavBar at="kitchen" into={section?.id} />
     </View>
   );
 }

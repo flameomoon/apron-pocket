@@ -1,12 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { saveNew, sectionFor } from '../src/data/filing';
 import { amountText, emptyForm, fromForm, toForm, type RecipeForm as Form } from '../src/data/recipes';
 import type { Credit, RecipeDraft } from '../src/data/types';
 import { exampleRecipe } from '../src/import/example';
 import { creditForLink } from '../src/import/link';
 import { useSession, useTask } from '../src/session';
 import { Button, Field, goBack, Notice, Screen, Text, Title } from '../src/ui/kit';
-import { RecipeForm } from '../src/ui/recipe-form';
+import { GoesIn, RecipeForm } from '../src/ui/recipe-form';
 import { AtAGlance, CreditLine, Ingredients, Steps } from '../src/ui/recipe-view';
 import { words } from '../src/ui/words';
 
@@ -20,7 +21,7 @@ const ways = {
 
 /** Every import ends at "Does this look right?" before anything is saved. */
 export default function BringIn() {
-  const { from } = useLocalSearchParams<{ from: string }>();
+  const { from, into } = useLocalSearchParams<{ from: string; into?: string }>();
   const way = from in ways ? (from as keyof typeof ways) : 'photos';
   const needsLink = way === 'website' || way === 'tiktok';
   const { backend, refresh, kitchen } = useSession();
@@ -34,15 +35,15 @@ export default function BringIn() {
   const { title, tab, plan } = ways[way];
 
   const save = async (recipe: RecipeDraft) => {
-    const id = await backend.addRecipe(kitchen!.id, recipe);
+    const id = await saveNew(backend, kitchen!, recipe, into);
     await refresh();
-    router.replace({ pathname: '/tabbed', params: { id } });
+    router.replace({ pathname: '/tabbed', params: { id, into } });
   };
 
   if (typing) {
     return (
       <RecipeForm
-        title={found ? 'Fix the recipe' : 'Write a recipe'} form={form} onChange={setForm} credit={credit} saveLabel="Save to our recipes" onSave={save}
+        title={found ? 'Fix the recipe' : 'Write a recipe'} form={form} onChange={setForm} credit={credit} saveLabel="Save to our recipes" into={sectionFor(kitchen!, into)?.name} onSave={save}
         // What was typed is kept either way: in the check, or in the form for when it's opened again.
         onBack={() => { if (found) setFound(fromForm(form, credit)); setTyping(false); }}
       />
@@ -64,6 +65,7 @@ export default function BringIn() {
       >
         <Notice>This is a made-up recipe. The app can’t read real ones yet, so this only shows how it will feel.</Notice>
         {blanks.length > 0 && <Text size={18}>We couldn’t read {blanks.join(', ')}. Tap Edit to fill it in, or leave it blank.</Text>}
+        {sectionFor(kitchen!, into) && <GoesIn section={sectionFor(kitchen!, into)!.name} />}
         <AtAGlance recipe={found} />
         <Ingredients recipe={found} />
         <Steps steps={found.steps} />
