@@ -2,6 +2,11 @@
 export const APP_NAME = 'Apron Pocket';
 export const TAGLINE = 'Keep dinner ideas in your pocket.';
 
+// Shown in Settings. These are public.
+export const HELP_PAGE = 'https://flameomoon.io/work/apron-pocket/';
+export const PRIVACY_PAGE = 'https://flameomoon.io/work/apron-pocket/privacy-policy';
+export const CONTACT_EMAIL = 'flameomoonstudio@gmail.com';
+
 // Both values are safe to ship inside the app: the database's own rules decide what each person can see.
 // Without them the app runs in preview mode and keeps everything on the device.
 export const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';

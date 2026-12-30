@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createClient, type AuthError, type PostgrestError } from '@supabase/supabase-js';
+import { createClient, type AuthError, type PostgrestError, type User } from '@supabase/supabase-js';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Crypto from 'expo-crypto';
 import * as Linking from 'expo-linking';
@@ -38,6 +38,8 @@ const kitchenFrom = (kitchen: KitchenRow, links: Map<string, string>): Kitchen =
     credit: r.credit, photo: (r.photo_path && links.get(r.photo_path)) || null, addedAt: r.created_at, lastMade: r.last_made, sectionIds: r.recipe_sections.map((s) => s.section_id),
   })),
 });
+
+const usesApple = (user: User) => ((user.app_metadata.providers as string[] | undefined) ?? []).includes('apple');
 
 const recipeRow = (r: RecipeDraft) => ({
   name: r.name, total_minutes: r.total, prep_minutes: r.prep, serves: r.serves,
@@ -104,7 +106,7 @@ export function supabaseBackend(url: string, key: string): Backend {
       ]);
       const mine = memberships.data.find((m) => m.role === 'cook');
       return {
-        person: { id: session.user.id, name: person.data.name, email: session.user.email ?? '', photo: (face && faces.get(face)) || null },
+        person: { id: session.user.id, name: person.data.name, email: session.user.email ?? '', apple: usesApple(session.user), photo: (face && faces.get(face)) || null },
         kitchen: mine ? kitchenFrom(mine.kitchens, links) : null,
         visiting: memberships.data.filter((m) => m.role === 'guest').map((m) => kitchenFrom(m.kitchens, links)),
       };
@@ -185,14 +187,28 @@ export function supabaseBackend(url: string, key: string): Backend {
       check(await db.auth.signOut({ scope: 'local' }));
     },
     async deleteAccount() {
+      const { data: { session } } = await db.auth.getSession();
+      let left = false;
+      if (session && usesApple(session.user)) {
+        // Apple wants the connection ended too. That needs a fresh code, so Apple asks them to confirm before anything is deleted.
+        // If it can't be ended, the account is still deleted and they're told how to end it themselves.
+        try {
+          const { authorizationCode: code } = await AppleAuthentication.signInAsync();
+          const { data, error } = await db.functions.invoke<{ ended: boolean }>('end-apple-sign-in', { body: { code } });
+          left = !!error || !data?.ended;
+        } catch (e) {
+          if ((e as { code?: string }).code === 'ERR_REQUEST_CANCELED') return 'cancelled';
+          left = true;
+        }
+      }
       // The only cook takes the kitchen with them, and its photos can't be reached afterwards, so they go first.
       const { data: cooks, error } = await db.from('memberships').select('kitchen_id').eq('role', 'cook');
       if (error) fail(error);
       if (cooks.length === 1) await empty('dish-photos', cooks[0]!.kitchen_id as string);
-      const { data: { session } } = await db.auth.getSession();
       if (session) await empty('profile-photos', session.user.id);
       check(await db.rpc('delete_my_account'));
       await db.auth.signOut({ scope: 'local' });
+      return left ? 'apple-left' : 'done';
     },
 
     async createKitchen(name) {
@@ -269,6 +285,9 @@ export function supabaseBackend(url: string, key: string): Backend {
     },
     async removeGuest(kitchenId, personId) {
       check(await db.from('memberships').delete().eq('kitchen_id', kitchenId).eq('person_id', personId));
+    },
+    async removeCook(kitchenId, personId) {
+      check(await db.rpc('remove_cook', { kitchen: kitchenId, person: personId }));
     },
     async startDeciding(kitchenId, recipeIds) {
       check(await db.rpc('start_deciding', { kitchen: kitchenId, recipe_ids: recipeIds }));

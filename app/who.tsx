@@ -15,8 +15,8 @@ export default function Who() {
   const [leaving, setLeaving] = useState<string | null>(null);
   const load = () => run(async () => { setPeople(await backend.people(kitchen.id)); });
   useFocusEffect(useCallback(() => { load(); }, [kitchen.id]));
-  const remove = (id: string) => run(async () => {
-    await backend.removeGuest(kitchen.id, id);
+  const remove = ({ id, role }: Member) => run(async () => {
+    await (role === 'cook' ? backend.removeCook(kitchen.id, id) : backend.removeGuest(kitchen.id, id));
     setLeaving(null);
     setPeople(await backend.people(kitchen.id));
   });
@@ -35,11 +35,11 @@ export default function Who() {
               <Text size={16} tint={color.deepSage}>{p.role === 'cook' ? 'Cook. Adds and edits recipes' : 'Guest. Looks around'}</Text>
             </View>
           </View>
-          {p.role === 'guest' && leaving !== p.id && <TextLink label={`Remove ${p.name || 'this guest'}`} onPress={() => setLeaving(p.id)} />}
+          {p.id !== person!.id && leaving !== p.id && <TextLink label={`Remove ${p.name || `this ${p.role}`}`} onPress={() => setLeaving(p.id)} />}
           {leaving === p.id && (
             <View style={styles.sure}>
-              <Text>They won’t see your recipes anymore. You can invite them again later.</Text>
-              <Button label={busy ? 'Removing…' : 'Yes, remove'} busy={busy} onPress={() => remove(p.id)} />
+              <Text>{p.role === 'cook' ? `They won’t see ${kitchen.name} anymore. The recipes they added stay. You can invite them again later.` : 'They won’t see your recipes anymore. You can invite them again later.'}</Text>
+              <Button label={busy ? 'Removing…' : 'Yes, remove'} busy={busy} onPress={() => remove(p)} />
               <Button kind="quiet" label="Keep them" onPress={() => setLeaving(null)} />
             </View>
           )}

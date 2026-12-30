@@ -26,7 +26,7 @@ export type RecipeDraft = {
 export type Recipe = RecipeDraft & { id: string; sectionIds: string[]; addedAt: string; /** Null until someone cooks it. */ lastMade: string | null };
 
 export type Kitchen = { id: string; name: string; sections: Section[]; recipes: Recipe[] };
-export type Person = { id: string; name: string; email: string; /** Like a recipe's photo: a picture just picked, or a link to the saved one. */ photo: string | null };
+export type Person = { id: string; name: string; email: string; /** Like a recipe's photo: a picture just picked, or a link to the saved one. */ photo: string | null; /** They sign in with Apple. */ apple?: boolean };
 /** `kitchen` is the one this person cooks in. `visiting` are the friends' kitchens where they are a guest. */
 export type Snapshot = { person: Person | null; kitchen: Kitchen | null; visiting: Kitchen[] };
 
@@ -65,7 +65,11 @@ export interface Backend {
   setPassword(password: string): Promise<void>;
   changeMe(me: Pick<Person, 'name' | 'photo'>): Promise<void>;
   signOut(): Promise<void>;
-  deleteAccount(): Promise<void>;
+  /**
+   * 'cancelled' means they closed Apple's sheet, so nothing was deleted. 'apple-left' means the account is gone,
+   * but the Sign in with Apple connection couldn't be ended for them.
+   */
+  deleteAccount(): Promise<'done' | 'cancelled' | 'apple-left'>;
   createKitchen(name: string): Promise<void>;
   renameKitchen(kitchenId: string, name: string): Promise<void>;
   addSections(kitchenId: string, sections: { name: string; color: SectionColor }[]): Promise<void>;
@@ -80,6 +84,8 @@ export interface Backend {
   cookedIt(recipeId: string): Promise<string>;
   shareCooked(cookedId: string): Promise<void>;
   undoCooked(cookedId: string): Promise<void>;
+  /** Takes the other cook out. What they added stays. */
+  removeCook(kitchenId: string, personId: string): Promise<void>;
   /** Everyone in a kitchen. Only its cooks can ask. */
   people(kitchenId: string): Promise<Member[]>;
   /** Returns a code that lets one person in within 7 days. */

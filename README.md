@@ -45,4 +45,5 @@ npm run try-imports -- links.txt                   # one recipe or TikTok link p
 | `src/ui/` | Shared pieces such as buttons, text boxes, folder tabs and the logo |
 | `src/data/` | Accounts, kitchens, sections and recipes, with a preview version and a Supabase version |
 | `src/import/` | Readers for recipe websites and TikTok credit, plus the pretend recipe used until imports are connected |
+| `supabase/functions/` | Code that runs on Supabase, such as ending the Sign in with Apple connection. Its keys live in Supabase's secrets, never here |
 | `supabase/` | The database, its privacy rules, and the tests for them |

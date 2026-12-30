@@ -129,6 +129,7 @@ export function previewBackend(store: Store): Backend {
         people: saved.people.filter((p) => p.id !== saved.current), current: null, kitchens,
         members: members.filter(stays), invites: saved.invites.filter((i) => i.madeBy !== saved.current && stays(i)),
       });
+      return 'done';
     },
     createKitchen: (name) => change((a) => {
       if (ownKitchen(a)) return;
@@ -211,6 +212,12 @@ export function previewBackend(store: Store): Backend {
     removeGuest: (kitchenId, personId) => change((a) => {
       if (personId !== a.current && roleIn(a, kitchenId) !== 'cook') throw new AppError('unknown');
       a.members = a.members.filter((m) => m.kitchenId !== kitchenId || m.personId !== personId || m.role !== 'guest');
+    }),
+    removeCook: (kitchenId, personId) => change((a) => {
+      if (personId === a.current || roleIn(a, kitchenId) !== 'cook') throw new AppError('unknown');
+      a.members = a.members.filter((m) => m.kitchenId !== kitchenId || m.personId !== personId || m.role !== 'cook');
+      a.invites = a.invites.filter((i) => i.kitchenId !== kitchenId || i.madeBy !== personId);
+      a.deciding = a.deciding?.filter((d) => d.kitchenId !== kitchenId || (d.startedBy !== personId && d.joinedBy !== personId));
     }),
     startDeciding: (kitchenId, recipeIds) => change((a) => {
       if (roleIn(a, kitchenId) !== 'cook') throw new AppError('unknown');
