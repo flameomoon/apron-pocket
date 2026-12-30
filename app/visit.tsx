@@ -20,7 +20,7 @@ export default function Visit() {
   const [leaving, setLeaving] = useState(false);
   const kitchen = visiting.find((k) => k.id === id);
   const back = () => goBack('/friends');
-  if (!kitchen) return <Screen title="Friends’ kitchens" back={back} tab="Not here"><Text size={18}>You’re not a guest in this kitchen anymore.</Text></Screen>;
+  if (!kitchen) return <Screen title="Kitchens" back={back} tab="Not here"><Text size={18}>You’re not a guest in this kitchen anymore.</Text></Screen>;
 
   const section = kitchen.sections.find((s) => s.id === picked);
   const dishes = section ? kitchen.recipes.filter((r) => r.sectionIds.includes(section.id)) : kitchen.recipes;

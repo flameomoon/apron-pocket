@@ -29,7 +29,7 @@ export default function Search() {
             autoFocus autoCorrect={false} autoCapitalize="none" returnKeyType="search" clearButtonMode="while-editing" style={styles.box}
           />
         </View>
-        <TwoTabs tabs={[['ours', 'Our recipes'], ['friends', 'Friends’ kitchens']]} at={tab} onPick={setTab} />
+        <TwoTabs tabs={[['ours', 'Our recipes'], ['friends', 'Kitchens']]} at={tab} onPick={setTab} />
       </View>
       <FlatList
         data={hits} keyExtractor={({ hit }) => hit.recipe.id} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
@@ -37,7 +37,7 @@ export default function Search() {
         renderItem={({ item }) => <Row hit={item.hit} kitchen={item.k} visiting={tab === 'friends'} />}
         ListEmptyComponent={
           <View accessibilityLiveRegion="polite" style={styles.none}>
-            <Title>{noFriends ? 'No friends’ kitchens yet.' : 'Nothing here yet.'}</Title>
+            <Title>{noFriends ? 'No other kitchens yet.' : 'Nothing here yet.'}</Title>
             <Text size={18}>{noFriends ? 'Once a friend invites you to theirs, you can search it here.' : tab === 'friends' ? 'Try another word.' : typed.trim() ? 'Try another word, or add the dish yourself.' : 'Add a dish and you can find it here.'}</Text>
             {tab === 'ours' && <Button label="Add a dish" onPress={() => router.push('/add')} />}
           </View>

@@ -5,7 +5,7 @@ import * as Crypto from 'expo-crypto';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { tidy } from './sections';
-import { AppError, type Backend, type Credit, type Ingredient, type Invite, type Kitchen, type Problem, type RecipeDraft, type Role, type SectionColor } from './types';
+import { AppError, type Backend, type Credit, type Decision, type Ingredient, type Invite, type Kitchen, type Problem, type RecipeDraft, type Role, type SectionColor } from './types';
 
 function fail(error: AuthError | PostgrestError, otherwise: Problem = 'unknown'): never {
   const status = 'status' in error ? error.status : undefined;
@@ -269,6 +269,23 @@ export function supabaseBackend(url: string, key: string): Backend {
     },
     async removeGuest(kitchenId, personId) {
       check(await db.from('memberships').delete().eq('kitchen_id', kitchenId).eq('person_id', personId));
+    },
+    async startDeciding(kitchenId, recipeIds) {
+      check(await db.rpc('start_deciding', { kitchen: kitchenId, recipe_ids: recipeIds }));
+    },
+    async decision(kitchenId) {
+      const { data, error } = await db.rpc('decision_now', { kitchen: kitchenId });
+      if (error) fail(error);
+      return data as Decision | null;
+    },
+    async chooseDinner(decisionId, recipeId) {
+      check(await db.rpc('choose_dinner', { decision: decisionId, recipe: recipeId }));
+    },
+    async pullTwoMore(decisionId) {
+      check(await db.rpc('pull_two_more', { decision: decisionId }));
+    },
+    async stopDeciding(decisionId) {
+      check(await db.rpc('stop_deciding', { decision: decisionId }));
     },
   };
 }

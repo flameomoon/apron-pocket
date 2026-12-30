@@ -174,12 +174,12 @@ export function Notice({ children }: { children: ReactNode }) {
   );
 }
 
-export function Pill({ label, picked, onPress, icon }: { label: string; picked?: boolean; onPress(): void; icon?: IconName }) {
+export function Pill({ label, picked, disabled, onPress, icon }: { label: string; picked?: boolean; disabled?: boolean; onPress(): void; icon?: IconName }) {
   const shown = picked ? 'check' : icon;
   return (
     <Pressable
-      accessibilityRole="button" accessibilityLabel={label} accessibilityState={picked === undefined ? {} : { selected: picked }} aria-pressed={picked} onPress={onPress}
-      style={[styles.pill, { backgroundColor: picked ? color.orange : color.tan }]}
+      accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: picked, disabled }} disabled={disabled} aria-pressed={picked} onPress={onPress}
+      style={[styles.pill, { backgroundColor: picked ? color.orange : color.tan, opacity: disabled ? 0.55 : 1 }]}
     >
       {shown && <Icon name={shown} size={19} />}
       <Text weight="heavy">{label}</Text>

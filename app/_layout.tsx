@@ -44,7 +44,7 @@ function Screens() {
         </Stack.Protected>
         {/* A guest can look around before naming a kitchen of their own. */}
         <Stack.Protected guard={!!person && (!!kitchen || visiting.length > 0)}>
-          <Stack.Screen name="friends" options={{ animation: 'fade' }} />
+          <Stack.Screen name="(home)" options={{ animation: 'fade' }} />
           <Stack.Screen name="visit" />
           <Stack.Screen name="recipe" />
           <Stack.Screen name="settings" />
@@ -52,9 +52,10 @@ function Screens() {
           <Stack.Screen name="delete-account" />
         </Stack.Protected>
         <Stack.Protected guard={!!person && !!kitchen}>
-          <Stack.Screen name="kitchen" options={{ animation: 'fade' }} />
           <Stack.Screen name="share" options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
           <Stack.Screen name="who" />
+          <Stack.Screen name="decide" options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
+          <Stack.Screen name="this-or-that" options={{ animation: 'fade' }} />
           <Stack.Screen name="invite" />
           <Stack.Screen name="sections" />
           <Stack.Screen name="new-section" />

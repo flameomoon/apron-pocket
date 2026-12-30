@@ -35,6 +35,15 @@ export type Role = 'cook' | 'guest';
 export type Member = { id: string; name: string; role: Role };
 export type Invite = { kitchen: string; from: string; role: Role };
 
+/**
+ * Two cooks choosing between two recipes. `mine`, `theirs` and `kept` are 0 or 1, one of the two cards.
+ * `theirs` stays null until both have chosen, and `kept` is dinner. `either` means you said you're happy with either.
+ */
+export type Decision = {
+  id: string; startedBy: string; joinedBy: string | null; cards: [string, string];
+  mine: number | null; theirs: number | null; kept: number | null; either: boolean; /** "Neither" can still pull two more. */ more: boolean; swapped: boolean;
+};
+
 export type Problem = 'wrong-login' | 'email-taken' | 'provider-unfinished' | 'link-expired' | 'section-exists' | 'invite-over' | 'already-in' | 'has-kitchen' | 'offline' | 'unknown';
 export class AppError extends Error {
   constructor(readonly problem: Problem) { super(problem); }
@@ -80,4 +89,12 @@ export interface Backend {
   acceptInvite(code: string): Promise<string>;
   /** Takes a guest out of a kitchen. A guest can also leave with their own id. */
   removeGuest(kitchenId: string, personId: string): Promise<void>;
+  /** Puts these recipes in the pocket for two cooks on two phones. */
+  startDeciding(kitchenId: string, recipeIds: string[]): Promise<void>;
+  /** The one going on in this kitchen, as this person may see it. */
+  decision(kitchenId: string): Promise<Decision | null>;
+  /** `recipeId` is null for "I'm happy with either". */
+  chooseDinner(decisionId: string, recipeId: string | null): Promise<void>;
+  pullTwoMore(decisionId: string): Promise<void>;
+  stopDeciding(decisionId: string): Promise<void>;
 }

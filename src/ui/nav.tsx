@@ -14,7 +14,7 @@ export function NavBar({ at, into }: { at: 'kitchen' | 'friends'; /** The sectio
   const { kitchen } = useSession();
   const tab = (to: 'kitchen' | 'friends', label: string, icon: 'pocket' | 'friends') => (
     <Pressable
-      accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: at === to }} onPress={() => (to === 'kitchen' && !kitchen ? router.push('/name-kitchen') : router.replace(`/${to}`))}
+      accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: at === to }} onPress={() => (to === 'kitchen' && !kitchen ? router.push('/name-kitchen') : router.navigate(`/${to}`))}
       style={[styles.tab, at === to && { backgroundColor: color.paper }]}
     >
       <Icon name={icon} />
@@ -27,7 +27,7 @@ export function NavBar({ at, into }: { at: 'kitchen' | 'friends'; /** The sectio
       <Pressable accessibilityRole="button" accessibilityLabel="Add a dish" onPress={() => (kitchen ? router.push({ pathname: '/add', params: { into } }) : router.push('/name-kitchen'))} style={styles.plus}>
         <Icon name="plus" size={42} thickness={4} square tint={color.paper} />
       </Pressable>
-      {tab('friends', 'Friends’ kitchens', 'friends')}
+      {tab('friends', 'Kitchens', 'friends')}
     </View>
   );
 }
