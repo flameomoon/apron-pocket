@@ -1,27 +1,27 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { countOf } from '../src/data/recipes';
-import { withColors } from '../src/data/sections';
-import { STARTER_SECTIONS } from '../src/data/types';
-import { useSession, useTask } from '../src/session';
-import { color } from '../src/theme';
-import { Logo } from '../src/ui/art';
-import { Button, FolderLabel, Notice, Pill, RoundButton, Text, TextLink, Title } from '../src/ui/kit';
-import { DishCard } from '../src/ui/dish-card';
-import { NAV_SPACE, NavBar } from '../src/ui/nav';
-import { SectionStrip } from '../src/ui/section-strip';
-import { words } from '../src/ui/words';
+import { countOf } from '../../src/data/recipes';
+import { withColors } from '../../src/data/sections';
+import { STARTER_SECTIONS } from '../../src/data/types';
+import { useSession, useTask } from '../../src/session';
+import { color } from '../../src/theme';
+import { Logo } from '../../src/ui/art';
+import { Button, FolderLabel, Notice, Pill, RoundButton, Text, TextLink, Title } from '../../src/ui/kit';
+import { DishCard } from '../../src/ui/dish-card';
+import { NAV_SPACE } from '../../src/ui/nav';
+import { SectionStrip } from '../../src/ui/section-strip';
+import { words } from '../../src/ui/words';
 
 export default function KitchenScreen() {
   const kitchen = useSession().kitchen!;
   const inset = useSafeAreaInsets();
   const fresh = kitchen.sections.length === 0 && kitchen.recipes.length === 0;
   const top = Math.max(inset.top, 20) + 8;
-  const { section: opened } = useLocalSearchParams<{ section?: string }>();
-  const [picked, setPicked] = useState<string | null>(opened ?? null);
-  useEffect(() => { if (opened) { setPicked(opened); router.setParams({ section: undefined }); } }, [opened]);
+  // The open section is part of the address, so the plus in the bar can file a new dish there.
+  const { section: picked } = useLocalSearchParams<{ section?: string }>();
+  const setPicked = (id: string | null) => router.setParams({ section: id ?? undefined });
   const section = kitchen.sections.find((s) => s.id === picked);
   const dishes = section ? kitchen.recipes.filter((r) => r.sectionIds.includes(section.id)) : kitchen.recipes;
   const settings = (
@@ -75,7 +75,6 @@ export default function KitchenScreen() {
           }
         />
       )}
-      <NavBar at="kitchen" into={section?.id} />
     </View>
   );
 }

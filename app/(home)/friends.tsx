@@ -1,13 +1,13 @@
 import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { countOf } from '../src/data/recipes';
-import { useSession } from '../src/session';
-import { color } from '../src/theme';
-import { Icon, Logo } from '../src/ui/art';
-import { DishCircle } from '../src/ui/dish-photo';
-import { Button, FolderLabel, RoundButton, Text, Title } from '../src/ui/kit';
-import { NAV_SPACE, NavBar } from '../src/ui/nav';
+import { countOf } from '../../src/data/recipes';
+import { useSession } from '../../src/session';
+import { color } from '../../src/theme';
+import { Icon, Logo } from '../../src/ui/art';
+import { DishCircle } from '../../src/ui/dish-photo';
+import { Button, FolderLabel, RoundButton, Text, Title } from '../../src/ui/kit';
+import { NAV_SPACE } from '../../src/ui/nav';
 
 export default function Friends() {
   const { kitchen, visiting } = useSession();
@@ -41,7 +41,6 @@ export default function Friends() {
           <Button kind={some ? 'quiet' : 'main'} label="I have an invite" onPress={() => router.push('/join')} />
         </View>
       </ScrollView>
-      <NavBar at="friends" />
     </View>
   );
 }
