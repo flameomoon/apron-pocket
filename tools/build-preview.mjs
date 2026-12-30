@@ -14,8 +14,8 @@ const scripts = [...html.matchAll(/<script src="\/([^"]+)"/g)].map(([, file]) =>
     .replaceAll('</script', '<\\/script'));
 
 writeFileSync('dist/preview.html', `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>RecipiTab preview</title>
-<meta name="claude:search" content="A tappable preview of RecipiTab, a phone app for a household's shared recipes. Sign up, name a kitchen and set up colored folder sections. Sage green and cream, with folder tabs.">
+<html lang="en"><head><meta charset="utf-8"><title>Apron Pocket preview</title>
+<meta name="claude:search" content="A tappable preview of Apron Pocket, a phone app for a household's shared recipes. Sign up, name a kitchen and set up colored folder sections. Sage green and cream, with folder tabs.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 html,body{height:100%;margin:0}body{overflow:hidden;background:#DDE4D0;display:grid;place-items:center}

@@ -5,7 +5,7 @@ import { Image, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { SectionColor } from '../data/types';
 import { color, folder } from '../theme';
-import { Icon, Pot, type IconName } from './art';
+import { Icon, QuietPocket, type IconName } from './art';
 import { Button, FolderLabel, Notice, Text } from './kit';
 
 const LONGEST = 1000;
@@ -23,7 +23,7 @@ async function shrink({ uri, width, height }: ImagePicker.ImagePickerAsset): Pro
 export function DishCircle({ photo, tint, size }: { photo: string | null; tint?: SectionColor; size: number }) {
   return (
     <View aria-hidden importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={[styles.circle, { width: size, height: size, borderRadius: size / 2, backgroundColor: noPhoto(tint) }]}>
-      {photo ? <Image source={{ uri: photo }} style={{ width: size, height: size }} resizeMode="cover" /> : <Pot size={size * 0.71} />}
+      {photo ? <Image source={{ uri: photo }} style={{ width: size, height: size }} resizeMode="cover" /> : <QuietPocket size={size * 0.71} />}
     </View>
   );
 }
@@ -33,7 +33,7 @@ export function DishHero({ photo, name, tint }: { photo: string | null; name: st
   if (photo) return <Image source={{ uri: photo }} accessibilityLabel={`Photo of ${name}`} style={StyleSheet.absoluteFill} resizeMode="cover" />;
   return (
     <View aria-hidden importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={[StyleSheet.absoluteFill, styles.empty, { backgroundColor: noPhoto(tint) }]}>
-      <View style={{ opacity: 0.75 }}><Pot size={140} /></View>
+      <View style={{ opacity: 0.75 }}><QuietPocket size={140} /></View>
     </View>
   );
 }

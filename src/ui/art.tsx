@@ -16,6 +16,7 @@ const paths = {
   mail: 'M3.5 6h17v12.5h-17zM4 6.5l8 6.5 8-6.5',
   person: 'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4.5 20.5c0-4.2 3.3-6.5 7.5-6.5s7.5 2.3 7.5 6.5',
   pot: 'M4 11h16v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM2 13h2M20 13h2M8 7.5V5M12 7.5V4M16 7.5V5',
+  pocket: 'M4.5 4.5h15v10.5l-7.5 5-7.5-5zM4.5 9.5h15',
   friends: 'M9 5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7M2.500 19.500c0-3.500 2.800-5.500 6.500-5.500s6.500 2 6.500 5.500M16 5.300a3.500 3.500 0 0 1 0 6.400M18 14.500c2.200.700 3.500 2.500 3.500 5',
   folder: 'M3.5 6h6l2 2.500h9V19h-17z',
   wifi: 'M4 4l16 16M2.5 9.500a14 14 0 0 1 4-2.600M10.500 5.600a14 14 0 0 1 11 3.900M6 13a9 9 0 0 1 4-2.200M15 11.200a9 9 0 0 1 3 1.800M9.500 16.500a4 4 0 0 1 5 0M12 20v.1',
@@ -59,36 +60,31 @@ export function Icon({ name, size = 24, tint = color.forest, thickness = 2.2, sq
   );
 }
 
+/** A folder edge sewn down as an apron pocket, with a spoon and fork in it. Small sizes leave the stitches out. */
+function Pocket({ size, spoon, fork, stitch }: { size: number; spoon: string; fork: string; stitch?: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 100 100">
+      <Ellipse cx={36} cy={19} rx={9.5} ry={12} fill={spoon} />
+      <Rect x={32.5} y={26} width={7} height={34} rx={3} fill={spoon} />
+      {[53.4, 61.2, 69].map((x) => <Rect key={x} x={x} y={12} width={5.6} height={20} rx={2.8} fill={fork} />)}
+      <Path d="M53.4 25h21.2v4a10.6 10.6 0 0 1-21.2 0Z" fill={fork} />
+      <Rect x={60.5} y={34} width={7} height={30} rx={3} fill={fork} />
+      <Path d="M14 42a6 6 0 0 1 6-6H42c7 0 7 9 14 9H80a6 6 0 0 1 6 6V72a9 9 0 0 1-5 8L54 93.5a9 9 0 0 1-8 0L19 80a9 9 0 0 1-5-8Z" fill={color.paper} />
+      {stitch && <Path d="M20.5 43V71a4 4 0 0 0 2.3 3.7L48 87.2a4.5 4.5 0 0 0 4 0L77.2 74.7A4 4 0 0 0 79.5 71V52" fill="none" stroke={stitch} strokeWidth={2.2} strokeLinecap="round" strokeDasharray="4.4 4.6" />}
+    </Svg>
+  );
+}
+
 export function Logo({ size }: { size: number }) {
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel={`${APP_NAME} logo: a cooking pot shaped like a folder, with a spoon and fork in it`}>
-      <Svg width={size} height={size} viewBox="0 0 100 100">
-        <Ellipse cx={36} cy={19} rx={9.5} ry={12} fill={color.orange} />
-        <Rect x={32.5} y={26} width={7} height={34} rx={3} fill={color.orange} />
-        {[53.4, 61.2, 69].map((x) => <Rect key={x} x={x} y={12} width={5.6} height={20} rx={2.8} fill={color.peach} />)}
-        <Path d="M53.4 25h21.2v4a10.6 10.6 0 0 1-21.2 0Z" fill={color.peach} />
-        <Rect x={60.5} y={34} width={7} height={30} rx={3} fill={color.peach} />
-        <Path d="M20 58h-7a6 6 0 0 0-6 6v0a6 6 0 0 0 6 6h7M80 58h7a6 6 0 0 1 6 6v0a6 6 0 0 1-6 6h-7" fill="none" stroke={color.paper} strokeWidth={6} />
-        <Path d="M18 44a6 6 0 0 1 6-6h20c7 0 7 9 14 9H76a6 6 0 0 1 6 6V71a20 20 0 0 1-20 20H38A20 20 0 0 1 18 71Z" fill={color.paper} />
-      </Svg>
+    <View accessible accessibilityRole="image" accessibilityLabel={`${APP_NAME} logo: a sewn pocket with a spoon and fork in it`}>
+      <Pocket size={size} spoon={color.orange} fork={color.peach} stitch={color.sage} />
     </View>
   );
 }
 
 /** The logo in one quiet color, for dishes without a photo. */
-export function Pot({ size }: { size: number }) {
-  return (
-      <Svg width={size} height={size} viewBox="0 0 100 100">
-        <Ellipse cx={36} cy={19} rx={9.5} ry={12} fill={color.paper} />
-        <Rect x={32.5} y={26} width={7} height={34} rx={3} fill={color.paper} />
-        {[53.4, 61.2, 69].map((x) => <Rect key={x} x={x} y={12} width={5.6} height={20} rx={2.8} fill={color.paper} />)}
-        <Path d="M53.4 25h21.2v4a10.6 10.6 0 0 1-21.2 0Z" fill={color.paper} />
-        <Rect x={60.5} y={34} width={7} height={30} rx={3} fill={color.paper} />
-        <Path d="M20 58h-7a6 6 0 0 0-6 6v0a6 6 0 0 0 6 6h7M80 58h7a6 6 0 0 1 6 6v0a6 6 0 0 1-6 6h-7" fill="none" stroke={color.paper} strokeWidth={6} />
-        <Path d="M18 44a6 6 0 0 1 6-6h20c7 0 7 9 14 9H76a6 6 0 0 1 6 6V71a20 20 0 0 1-20 20H38A20 20 0 0 1 18 71Z" fill={color.paper} />
-      </Svg>
-  );
-}
+export const QuietPocket = ({ size }: { size: number }) => <Pocket size={size} spoon={color.paper} fork={color.paper} />;
 
 /** Stands where the kitchen's photo will go, until people can add their own. */
 export function Hero({ height = 250 }: { height?: number }) {
@@ -117,6 +113,12 @@ export function FolderCard({ name, note, tint, dashed }: { name: string; note?: 
             d={`M1 ${h - 21}V17A16 16 0 0 1 17 1H62C78 1 78 20 94 20H${w - 19}A18 18 0 0 1 ${w - 1} 38V${h - 21}A20 20 0 0 1 ${w - 21} ${h - 1}H21A20 20 0 0 1 1 ${h - 21}Z`}
             fill={tint ? folder[tint].fill : color.paper} stroke={dashed ? color.deepSage : 'none'} strokeWidth={dashed ? 2 : 0} strokeDasharray={dashed ? '6 6' : undefined}
           />
+          {!dashed && (
+            <Path
+              d={`M7 ${h - 22}V17A10 10 0 0 1 17 7H60C74 7 74 27 92 27H${w - 19}A12 12 0 0 1 ${w - 7} 39V${h - 21}A14 14 0 0 1 ${w - 21} ${h - 7}H21A14 14 0 0 1 7 ${h - 21}Z`}
+              fill="none" stroke={color.forest} strokeOpacity={0.38} strokeWidth={1.8} strokeLinecap="round" strokeDasharray="5.5 5.5"
+            />
+          )}
         </Svg>
       )}
       {dashed && <Icon name="plus" size={32} />}
@@ -127,5 +129,5 @@ export function FolderCard({ name, note, tint, dashed }: { name: string; note?: 
 }
 
 const styles = StyleSheet.create({
-  folder: { minHeight: 146, paddingLeft: 16, paddingRight: 12, paddingTop: 34, paddingBottom: 16, justifyContent: 'space-between', gap: 8 },
+  folder: { minHeight: 146, paddingLeft: 19, paddingRight: 14, paddingTop: 36, paddingBottom: 19, justifyContent: 'space-between', gap: 8 },
 });

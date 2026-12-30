@@ -42,7 +42,7 @@ export default function Splash() {
     <Pressable accessibilityRole="button" accessibilityLabel={`${APP_NAME}. ${TAGLINE}`} accessibilityHint="Starts sign up" onPress={() => router.push('/sign-up')} style={styles.fill}>
       <View style={styles.middle}>
         <Logo size={230} />
-        <Title size={50} tint={color.paper} maxFontSizeMultiplier={1.2} adjustsFontSizeToFit numberOfLines={1}>{APP_NAME}</Title>
+        <Title size={50} tint={color.paper} maxFontSizeMultiplier={1.2} style={styles.name}>{APP_NAME.replace(' ', '\n')}</Title>
       </View>
       <View style={[styles.folder, { paddingBottom: Math.max(inset.bottom, 20) + 34 }]}>
         <View style={StyleSheet.absoluteFill} aria-hidden>
@@ -60,6 +60,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: color.sage },
   middle: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, gap: 4 },
   folder: { paddingTop: 50, paddingLeft: 24, paddingRight: 90 },
+  name: { textAlign: 'center', lineHeight: 54 },
   tagline: { maxWidth: 260 },
   square: { width: 96, height: 96, borderRadius: 28, backgroundColor: color.orange, alignItems: 'center', justifyContent: 'center', marginTop: 10 },
 });

@@ -1,6 +1,6 @@
-# RecipiTab
+# Apron Pocket
 
-One shared kitchen of recipes for the people you cook with. The name is a trial and is set in `src/config.ts` and `app.json`.
+One shared kitchen of recipes for the people you cook with. The name is set in `src/config.ts` and `app.json`.
 
 ## Try it
 

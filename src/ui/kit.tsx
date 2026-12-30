@@ -65,16 +65,27 @@ export function FolderLabel({ children }: { children: string }) {
   );
 }
 
+/** The stitched line on a green panel that rises over a photo. It stops where the folder tabs start. */
+function Seam({ w, h }: { w: number; h: number }) {
+  return (
+    <Svg width={w} height={h} style={styles.folderShape} aria-hidden>
+      <Path d={`M8 ${h}V26A18 18 0 0 1 26 8H${w - 26}A18 18 0 0 1 ${w - 8} 26V${h}`} fill="none" stroke={color.paper} strokeOpacity={0.6} strokeWidth={2} strokeLinecap="round" strokeDasharray="7 7" />
+    </Svg>
+  );
+}
+
 /** Green header, cream page, buttons at the bottom. Everything scrolls, so nothing is cut off at large text sizes. */
 export function Screen({ title, back, tab, header, hero, children, footer }: {
   title?: string; back?: () => void; tab: string | ReactElement; header?: ReactNode; hero?: ReactNode; children?: ReactNode; footer?: ReactNode;
 }) {
   const inset = useSafeAreaInsets();
+  const [tabs, setTabs] = useState({ w: 0, y: 0 });
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.fill}>
       <ScrollView style={styles.fill} contentContainerStyle={styles.grow} keyboardShouldPersistTaps="handled" bounces={false}>
         {hero}
         <View style={[styles.header, hero ? styles.headerUnderHero : { paddingTop: Math.max(inset.top, 20) + 8 }]}>
+          {hero && tabs.y > 0 && <Seam w={tabs.w} h={tabs.y} />}
           {(back || title) && (
             <View style={styles.titleRow}>
               {back && <RoundButton icon="back" label="Back" onPress={back} tint={color.paper} />}
@@ -82,7 +93,7 @@ export function Screen({ title, back, tab, header, hero, children, footer }: {
             </View>
           )}
           {header}
-          {typeof tab === 'string' ? <FolderLabel>{tab}</FolderLabel> : tab}
+          <View onLayout={({ nativeEvent: { layout } }) => setTabs({ w: layout.width, y: layout.y })}>{typeof tab === 'string' ? <FolderLabel>{tab}</FolderLabel> : tab}</View>
         </View>
         <View style={styles.body}>{children}</View>
         {footer && <View style={[styles.footer, { paddingBottom: Math.max(inset.bottom, 22) }]}>{footer}</View>}

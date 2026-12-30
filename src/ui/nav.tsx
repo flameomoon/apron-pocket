@@ -12,7 +12,7 @@ export function NavBar({ at, into }: { at: 'kitchen' | 'friends'; /** The sectio
   const inset = useSafeAreaInsets();
   // A guest who hasn't named a kitchen yet is asked to before going to their own recipes.
   const { kitchen } = useSession();
-  const tab = (to: 'kitchen' | 'friends', label: string, icon: 'pot' | 'friends') => (
+  const tab = (to: 'kitchen' | 'friends', label: string, icon: 'pocket' | 'friends') => (
     <Pressable
       accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: at === to }} onPress={() => (to === 'kitchen' && !kitchen ? router.push('/name-kitchen') : router.replace(`/${to}`))}
       style={[styles.tab, at === to && { backgroundColor: color.paper }]}
@@ -23,7 +23,7 @@ export function NavBar({ at, into }: { at: 'kitchen' | 'friends'; /** The sectio
   );
   return (
     <View accessibilityRole="tablist" style={[styles.bar, { bottom: Math.max(inset.bottom, 18) }]}>
-      {tab('kitchen', 'Our recipes', 'pot')}
+      {tab('kitchen', 'Our recipes', 'pocket')}
       <Pressable accessibilityRole="button" accessibilityLabel="Add a dish" onPress={() => (kitchen ? router.push({ pathname: '/add', params: { into } }) : router.push('/name-kitchen'))} style={styles.plus}>
         <Icon name="plus" size={42} thickness={4} square tint={color.paper} />
       </Pressable>
