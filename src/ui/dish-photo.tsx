@@ -47,7 +47,7 @@ export function PhotoTile({ photo, onPress }: { photo: string | null; onPress():
           <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} resizeMode="cover" accessible={false} />
           <View style={styles.badge}><Icon name="camera" size={20} /></View>
         </>
-      ) : <><Icon name="camera" size={30} /><Text size={16} weight="heavy" maxFontSizeMultiplier={1.5}>Photo</Text></>}
+      ) : <Icon name="camera" size={32} />}
     </Pressable>
   );
 }
