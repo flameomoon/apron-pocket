@@ -49,19 +49,20 @@ export default function Settings() {
         ) : row('Name your kitchen', () => (visiting.length ? router.push('/name-kitchen') : goBack(home)), undefined, true)}
       </Card>
       <Text size={18} weight="heavy" accessibilityRole="header">Account</Text>
+      {problem && <Notice>{words[problem]}</Notice>}
       <Card>
         {row(busy ? 'Signing out…' : 'Sign out', () => run(async () => { await backend.signOut(); await refresh(); }))}
         {row('Delete my account', () => router.push('/delete-account'), undefined, true)}
       </Card>
       <Text size={18} weight="heavy" accessibilityRole="header">Help and privacy</Text>
+      {/* Above the rows, because below them it can be off the screen. */}
+      {stuck && <Notice>{stuck}</Notice>}
       <Card>
         {row('Help', () => page(HELP_PAGE))}
         {/* A phone with no mail app set up can't open this, so the address is shown instead. */}
         {row('Contact us', () => open(() => Linking.openURL(`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(APP_NAME)}`), `Write to us at ${CONTACT_EMAIL}`))}
         {row('Privacy policy', () => page(PRIVACY_PAGE), undefined, true)}
       </Card>
-      {stuck && <Notice>{stuck}</Notice>}
-      {problem && <Notice>{words[problem]}</Notice>}
     </Screen>
   );
 }
