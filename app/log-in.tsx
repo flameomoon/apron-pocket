@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { APP_NAME } from '../src/config';
+import { APP_NAME, EMAIL_SIGN_IN } from '../src/config';
 import { useSession, useTask } from '../src/session';
 import { Button, Field, goBack, Notice, PasswordField, Screen, Text, TextLink } from '../src/ui/kit';
 import { WaysIn } from '../src/ui/ways-in';
@@ -26,16 +26,18 @@ export default function LogIn() {
       footer={
         <>
           <Button label={busy ? 'Logging in…' : 'Log in'} disabled={!email.trim() || !password} busy={busy} onPress={logIn} />
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center', justifyContent: 'center' }}>
-            <Text>New to {APP_NAME}?</Text><TextLink label="Sign up" onPress={() => router.replace('/sign-up')} />
-          </View>
+          {EMAIL_SIGN_IN && (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center', justifyContent: 'center' }}>
+              <Text>New to {APP_NAME}?</Text><TextLink label="Sign up" onPress={() => router.replace('/sign-up')} />
+            </View>
+          )}
         </>
       }
     >
       <Field label="Email" value={email} onChangeText={setEmail} placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="username" textContentType="username" />
       <PasswordField label="Password" value={password} onChangeText={setPassword} />
       {problem && problem !== 'provider-unfinished' && <Notice>{words[problem]}</Notice>}
-      <TextLink label="Forgot password?" onPress={() => router.push('/forgot-password')} />
+      {EMAIL_SIGN_IN && <TextLink label="Forgot password?" onPress={() => router.push('/forgot-password')} />}
     </Screen>
   );
 }

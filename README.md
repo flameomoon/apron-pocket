@@ -13,7 +13,7 @@ npm run web
 
 With no server connected, the app runs in preview mode. Everything stays on your device, and passwords aren't stored or checked. To connect a server, copy `.env.example` to `.env.local` and fill it in. Never commit that file, because this repository is public.
 
-Version 1 hides what isn't finished yet, such as the Kitchens tab and reading recipes from photos. To see all of it, set `EXPO_PUBLIC_SHOW_LATER=1` in `.env.local`. The list is in `src/config.ts`.
+Version 1 leaves out what isn't finished yet, such as the Kitchens tab and reading recipes from photos. `tools/leave-out-later.js` takes that code out of each build. To see all of it, set `EXPO_PUBLIC_SHOW_LATER=1` in `.env.local` and restart with `npx expo start --clear`.
 
 ## Run it in Xcode's simulator
 
@@ -45,4 +45,5 @@ npm run try-imports -- links.txt                   # one recipe or TikTok link p
 | `src/ui/` | Shared pieces such as buttons, text boxes, folder tabs and the logo |
 | `src/data/` | Accounts, kitchens, sections and recipes, with a preview version and a Supabase version |
 | `src/import/` | Readers for recipe websites and TikTok credit, plus the pretend recipe used until imports are connected |
+| `supabase/functions/` | Code that runs on Supabase, such as ending the Sign in with Apple connection. Its keys live in Supabase's secrets, never here |
 | `supabase/` | The database, its privacy rules, and the tests for them |

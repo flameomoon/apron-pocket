@@ -4,7 +4,7 @@ import { APP_NAME, LATER, EMAIL_SIGN_IN } from '../src/config';
 import { useSession, useTask } from '../src/session';
 import { color } from '../src/theme';
 import { Hero } from '../src/ui/art';
-import { Button, Notice, Screen, Text, Title } from '../src/ui/kit';
+import { Button, Notice, Screen, Text, TextLink, Title } from '../src/ui/kit';
 import { WaysIn } from '../src/ui/ways-in';
 import { words } from '../src/ui/words';
 
@@ -29,7 +29,8 @@ export default function SignUp() {
       {LATER ? <Button kind="quiet" label="Log in" onPress={() => router.push('/log-in')} /> : (
         <>
           <Text size={18}>Continue with the same Apple Account, and {APP_NAME} opens your kitchen.</Text>
-          {EMAIL_SIGN_IN && <Button kind="quiet" label="Use a test email" onPress={() => router.push('/create-account')} />}
+          <Button kind="quiet" label="Log in with email" onPress={() => router.push('/log-in')} />
+          {EMAIL_SIGN_IN && <TextLink label="Use a test email" onPress={() => router.push('/create-account')} />}
         </>
       )}
     </Screen>

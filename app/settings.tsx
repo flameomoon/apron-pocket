@@ -1,5 +1,8 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import * as WebBrowser from 'expo-web-browser';
+import { useState } from 'react';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { APP_NAME, CONTACT_EMAIL, HELP_PAGE, PRIVACY_PAGE } from '../src/config';
 import { useSession, useTask } from '../src/session';
 import { color } from '../src/theme';
 import { Icon } from '../src/ui/art';
@@ -8,8 +11,12 @@ import { Card, goBack, Notice, Screen, Text } from '../src/ui/kit';
 import { words } from '../src/ui/words';
 
 export default function Settings() {
-  const { backend, person, kitchen, refresh } = useSession();
+  const { backend, person, kitchen, visiting, refresh } = useSession();
   const { busy, problem, run } = useTask();
+  const [stuck, setStuck] = useState<string | null>(null);
+  const open = (how: () => Promise<unknown>, otherwise: string) => { setStuck(null); how().catch(() => setStuck(otherwise)); };
+  const page = (url: string) => open(() => WebBrowser.openBrowserAsync(url), `That page didn’t open. You can find it at ${url.replace('https://', '')}`);
+  const home = kitchen ? '/kitchen' : visiting.length ? '/friends' : '/name-kitchen';
   const row = (label: string, onPress: () => void, value?: string, last?: boolean) => (
     <Pressable accessibilityRole="button" accessibilityLabel={value ? `${label}, ${value}` : label} disabled={busy} onPress={onPress} style={[styles.row, !last && styles.rule]}>
       <Text size={18} weight="heavy">{label}</Text>
@@ -19,7 +26,7 @@ export default function Settings() {
     </Pressable>
   );
   return (
-    <Screen title="Settings" back={() => goBack(kitchen ? '/kitchen' : '/friends')} tab="You">
+    <Screen title="Settings" back={() => goBack(home)} tab="You">
       <Pressable accessibilityRole="button" accessibilityLabel={`${person!.name || 'You'}, photo and name`} disabled={busy} onPress={() => router.push('/about-you')}>
       <Card style={styles.me}>
         <Face name={person!.name} photo={person!.photo} size={56} />
@@ -39,14 +46,23 @@ export default function Settings() {
             {row('Who’s in it', () => router.push('/who'))}
             {row('Sections', () => router.push('/sections'), String(kitchen.sections.length), true)}
           </>
-        ) : row('Name your kitchen', () => router.push('/name-kitchen'), undefined, true)}
+        ) : row('Name your kitchen', () => (visiting.length ? router.push('/name-kitchen') : goBack(home)), undefined, true)}
       </Card>
-      <Text size={18} weight="heavy" accessibilityRole="header">Account and privacy</Text>
+      <Text size={18} weight="heavy" accessibilityRole="header">Account</Text>
+      {problem && <Notice>{words[problem]}</Notice>}
       <Card>
         {row(busy ? 'Signing out…' : 'Sign out', () => run(async () => { await backend.signOut(); await refresh(); }))}
         {row('Delete my account', () => router.push('/delete-account'), undefined, true)}
       </Card>
-      {problem && <Notice>{words[problem]}</Notice>}
+      <Text size={18} weight="heavy" accessibilityRole="header">Help and privacy</Text>
+      {/* Above the rows, because below them it can be off the screen. */}
+      {stuck && <Notice>{stuck}</Notice>}
+      <Card>
+        {row('Help', () => page(HELP_PAGE))}
+        {/* A phone with no mail app set up can't open this, so the address is shown instead. */}
+        {row('Contact us', () => open(() => Linking.openURL(`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(APP_NAME)}`), `Write to us at ${CONTACT_EMAIL}`))}
+        {row('Privacy policy', () => page(PRIVACY_PAGE), undefined, true)}
+      </Card>
     </Screen>
   );
 }

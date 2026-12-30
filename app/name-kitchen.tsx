@@ -38,7 +38,12 @@ export default function NameKitchen() {
       <Text>{LATER ? 'Friends see' : 'Whoever you cook with sees'} this name when you invite them. You can change it any time.</Text>
       {!kitchen && (visiting.length
         ? <TextLink label="Not now" onPress={() => goBack('/friends')} />
-        : <TextLink label="I have an invite" onPress={() => router.push('/join')} />)}
+        : (
+          <>
+            <TextLink label="I have an invite" onPress={() => router.push('/join')} />
+            <TextLink label="Your account" onPress={() => router.push('/settings')} />
+          </>
+        ))}
     </Screen>
   );
 }

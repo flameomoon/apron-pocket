@@ -56,6 +56,23 @@ it('lets two cooks share a kitchen, which stays when one leaves', async () => {
   expect((await app.load()).kitchen!.recipes).toHaveLength(2);
 });
 
+it('lets one cook take the other out, for good', async () => {
+  const code = await app.makeInvite(kitchenId, 'cook');
+  await switchTo('sam');
+  await app.acceptInvite(code);
+  await app.addRecipe('', { ...toast, name: 'Soup' });
+  const wayBack = await app.makeInvite(kitchenId, 'cook');
+  const me = (await app.load()).person!.id;
+  await expect(app.removeCook(kitchenId, me)).rejects.toThrow();
+  await switchTo('alex');
+  await app.removeCook(kitchenId, me);
+  expect((await app.load()).kitchen!.recipes).toHaveLength(2);
+  await switchTo('sam');
+  expect((await app.load()).kitchen).toBeNull();
+  await expect(app.acceptInvite(wayBack)).rejects.toMatchObject({ problem: 'invite-over' });
+  await expect(app.removeCook(kitchenId, 'x')).rejects.toThrow();
+});
+
 it('keeps one kitchen each', async () => {
   const code = await app.makeInvite(kitchenId, 'cook');
   await expect(app.acceptInvite(code)).rejects.toMatchObject({ problem: 'already-in' });

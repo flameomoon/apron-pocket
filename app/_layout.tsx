@@ -31,33 +31,35 @@ function Screens() {
       <StatusBar style="light" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.cream } }}>
         <Stack.Screen name="index" options={{ animation: 'fade' }} />
-        <Stack.Protected guard={EMAIL_SIGN_IN}>
-          <Stack.Screen name="new-password" />
-        </Stack.Protected>
+        {EMAIL_SIGN_IN && <Stack.Screen name="new-password" />}
         <Stack.Protected guard={!person}>
           <Stack.Screen name="sign-up" />
-        </Stack.Protected>
-        <Stack.Protected guard={!person && EMAIL_SIGN_IN}>
-          <Stack.Screen name="create-account" />
           <Stack.Screen name="log-in" />
-          <Stack.Screen name="forgot-password" />
-          <Stack.Screen name="check-email" />
         </Stack.Protected>
+        {EMAIL_SIGN_IN && (
+          <Stack.Protected guard={!person}>
+            <Stack.Screen name="create-account" />
+            <Stack.Screen name="forgot-password" />
+            <Stack.Screen name="check-email" />
+          </Stack.Protected>
+        )}
         <Stack.Protected guard={!!person}>
           <Stack.Screen name="name-kitchen" />
           <Stack.Screen name="join" />
+          <Stack.Screen name="settings" />
+          <Stack.Screen name="about-you" />
+          <Stack.Screen name="delete-account" options={{ gestureEnabled: false }} />
         </Stack.Protected>
         {/* A guest can look around before naming a kitchen of their own. */}
         <Stack.Protected guard={!!person && (!!kitchen || visiting.length > 0)}>
           <Stack.Screen name="(home)" options={{ animation: 'fade' }} />
           <Stack.Screen name="recipe" />
-          <Stack.Screen name="settings" />
-          <Stack.Screen name="about-you" />
-          <Stack.Screen name="delete-account" />
         </Stack.Protected>
-        <Stack.Protected guard={LATER && visiting.length > 0}>
-          <Stack.Screen name="visit" />
-        </Stack.Protected>
+        {LATER && (
+          <Stack.Protected guard={visiting.length > 0}>
+            <Stack.Screen name="visit" />
+          </Stack.Protected>
+        )}
         <Stack.Protected guard={!!person && !!kitchen}>
           <Stack.Screen name="share" options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
           <Stack.Screen name="who" />
@@ -69,7 +71,7 @@ function Screens() {
           <Stack.Screen name="add" options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
           {/* The back swipe is off where it would throw away something typed. */}
           <Stack.Screen name="write" />
-          <Stack.Screen name="bring-in" options={{ gestureEnabled: false }} />
+          <Stack.Screen name={LATER ? 'bring-in' : 'tiktok'} options={{ gestureEnabled: false }} />
           <Stack.Screen name="tabbed" options={{ gestureEnabled: false }} />
           <Stack.Screen name="cooked" options={{ gestureEnabled: false }} />
           <Stack.Screen name="search" options={{ animation: 'fade' }} />

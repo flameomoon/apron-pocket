@@ -243,3 +243,26 @@ select public.stop_deciding(:'d');
 select pg_temp.ok(pg_temp.now(:'z') is null, 'a cook can put it away');
 select pg_temp.be(null);
 select pg_temp.ok(pg_temp.refused(format('select public.decision_now(%L)', :'z')), 'signed-out visitors cannot look');
+
+-- Taking the other cook out. Zoe and Gus cook together, and Una joins as a guest.
+select pg_temp.be(:zoe);
+select public.make_invite(:'z', 'guest') as una_code \gset
+select pg_temp.be(:'una');
+select public.accept_invite(:'una_code');
+select pg_temp.ok(pg_temp.refused(format('select public.remove_cook(%L, %L)', :'z', :zoe)), 'a guest cannot take a cook out');
+select pg_temp.be(:gus);
+select public.make_invite(:'z', 'cook') as way_back \gset
+select public.start_deciding(:'z', :'dishes');
+select pg_temp.ok(pg_temp.refused(format('select public.remove_cook(%L, %L)', :'z', :gus)), 'a cook cannot take themselves out');
+select pg_temp.be(:zoe);
+select public.remove_cook(:'z', :'una');
+select pg_temp.ok((select count(*) from public.memberships) = 3, 'it only takes out cooks');
+select count(*) as before from public.recipes \gset
+select public.remove_cook(:'z', :gus);
+select pg_temp.ok((select count(*) from public.memberships) = 2 and (select count(*) from public.recipes) = :before, 'a cook takes the other out, and the recipes stay');
+select pg_temp.ok(pg_temp.now(:'z') is null, 'and what they were deciding is put away');
+select pg_temp.be(:gus);
+select pg_temp.ok((select count(*) from public.recipes) = 0 and pg_temp.refused(format('select public.remove_cook(%L, %L)', :'z', :zoe)), 'the one taken out sees nothing and cannot answer back');
+select pg_temp.ok(pg_temp.fails(format('select public.accept_invite(%L)', :'way_back')) = 'IN001', 'and an invite they kept does not let them back in');
+select pg_temp.be(null);
+select pg_temp.ok(pg_temp.refused(format('select public.remove_cook(%L, %L)', :'z', :zoe)), 'signed-out visitors cannot take anyone out');

@@ -34,7 +34,7 @@ export default function Add() {
           <View style={styles.two}>
             {LATER && lead('Take a photo', 'Card or cookbook', 'camera', color.orange, () => router.replace({ pathname: '/bring-in', params: { from: 'camera', into } }))}
             {lead('Write it', 'Type it in yourself', 'pencil', '#B4C8C9', () => router.replace({ pathname: '/write', params: { into } }))}
-            {!LATER && lead('From TikTok', 'Paste the link', 'tiktok', color.orange, () => router.replace({ pathname: '/bring-in', params: { from: 'tiktok', into } }))}
+            {!LATER && lead('From TikTok', 'Paste the link', 'tiktok', color.orange, () => router.replace({ pathname: '/tiktok', params: { into } }))}
           </View>
           {LATER && (
             <>
