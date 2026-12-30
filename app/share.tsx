@@ -1,6 +1,7 @@
 import { router, type Href } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LATER } from '../src/config';
 import { useSession } from '../src/session';
 import { color } from '../src/theme';
 import { Icon, type IconName } from '../src/ui/art';
@@ -24,8 +25,8 @@ export default function Share() {
         <FolderLabel>Share</FolderLabel>
         <ScrollView style={styles.page} contentContainerStyle={[styles.body, { paddingBottom: Math.max(inset.bottom, 24) }]} bounces={false}>
           <Title>{kitchen.name}</Title>
-          {choice('Invite someone', 'To cook with you, or just look', 'mail', color.peach, '/invite')}
-          {choice('Who’s in it', 'See your cooks and guests', 'friends', color.pale, '/who')}
+          {choice('Invite someone', LATER ? 'To cook with you, or just look' : 'To cook with you', 'mail', color.peach, '/invite')}
+          {choice('Who’s in it', LATER ? 'See your cooks and guests' : 'See who cooks here', 'friends', color.pale, '/who')}
         </ScrollView>
       </View>
     </View>

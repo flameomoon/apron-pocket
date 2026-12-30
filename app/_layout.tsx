@@ -6,6 +6,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { EMAIL_SIGN_IN, LATER } from '../src/config';
 import { SessionProvider, useSession } from '../src/session';
 import { color } from '../src/theme';
 
@@ -30,9 +31,13 @@ function Screens() {
       <StatusBar style="light" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.cream } }}>
         <Stack.Screen name="index" options={{ animation: 'fade' }} />
-        <Stack.Screen name="new-password" />
+        <Stack.Protected guard={EMAIL_SIGN_IN}>
+          <Stack.Screen name="new-password" />
+        </Stack.Protected>
         <Stack.Protected guard={!person}>
           <Stack.Screen name="sign-up" />
+        </Stack.Protected>
+        <Stack.Protected guard={!person && EMAIL_SIGN_IN}>
           <Stack.Screen name="create-account" />
           <Stack.Screen name="log-in" />
           <Stack.Screen name="forgot-password" />
@@ -45,11 +50,13 @@ function Screens() {
         {/* A guest can look around before naming a kitchen of their own. */}
         <Stack.Protected guard={!!person && (!!kitchen || visiting.length > 0)}>
           <Stack.Screen name="(home)" options={{ animation: 'fade' }} />
-          <Stack.Screen name="visit" />
           <Stack.Screen name="recipe" />
           <Stack.Screen name="settings" />
           <Stack.Screen name="about-you" />
           <Stack.Screen name="delete-account" />
+        </Stack.Protected>
+        <Stack.Protected guard={LATER && visiting.length > 0}>
+          <Stack.Screen name="visit" />
         </Stack.Protected>
         <Stack.Protected guard={!!person && !!kitchen}>
           <Stack.Screen name="share" options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />

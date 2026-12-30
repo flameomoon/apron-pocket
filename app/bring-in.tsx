@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { LATER } from '../src/config';
 import { saveNew, sectionFor } from '../src/data/filing';
 import { amountText, emptyForm, fromForm, toForm, type RecipeForm as Form } from '../src/data/recipes';
 import type { Credit, RecipeDraft } from '../src/data/types';
@@ -16,13 +17,13 @@ const ways = {
   photos: { title: 'Your photos', tab: 'From a picture', plan: 'Pick a picture or screenshot of a recipe, and the app will write it out for you.' },
   file: { title: 'A file', tab: 'From a file', plan: 'Pick a PDF of a recipe, and the app will write it out for you.' },
   website: { title: 'A website', tab: 'From a website', plan: 'Paste the link and we’ll write out the recipe, with credit to the site.' },
-  tiktok: { title: 'TikTok', tab: 'From TikTok', plan: 'Paste the link and we’ll credit whoever made it. Then add a screenshot of the recipe.' },
+  tiktok: { title: 'TikTok', tab: 'From TikTok', plan: 'Paste the link and we’ll credit whoever made it. ' + (LATER ? 'Then add a screenshot of the recipe.' : 'Then you type in the recipe.') },
 } as const;
 
 /** Every import ends at "Does this look right?" before anything is saved. */
 export default function BringIn() {
   const { from, into } = useLocalSearchParams<{ from: string; into?: string }>();
-  const way = from in ways ? (from as keyof typeof ways) : 'photos';
+  const way = !LATER ? 'tiktok' : from in ways ? (from as keyof typeof ways) : 'photos';
   const needsLink = way === 'website' || way === 'tiktok';
   const { backend, refresh, kitchen } = useSession();
   const { busy, problem, run } = useTask();
@@ -45,7 +46,7 @@ export default function BringIn() {
       <RecipeForm
         title={found ? 'Fix the recipe' : 'Write a recipe'} form={form} onChange={setForm} credit={credit} saveLabel="Save to our recipes" into={sectionFor(kitchen!, into)?.name} onSave={save}
         // What was typed is kept either way: in the check, or in the form for when it's opened again.
-        onBack={() => { if (found) setFound(fromForm(form, credit)); setTyping(false); }}
+        onBack={() => { if (found) setFound(fromForm(form, credit)); if (!LATER) setCredit(null); setTyping(false); }}
       />
     );
   }
@@ -82,6 +83,8 @@ export default function BringIn() {
           const next = await creditForLink(way, link);
           setBadLink(!next);
           setCredit(next);
+          // Nothing reads the recipe in version 1, so the link goes straight to typing.
+          if (next && !LATER) setTyping(true);
         })} />}
       >
         <Text size={18}>{plan}</Text>

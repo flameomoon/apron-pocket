@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { LATER } from '../src/config';
 import { readCode } from '../src/data/invites';
-import type { Invite } from '../src/data/types';
+import { AppError, type Invite } from '../src/data/types';
 import { useSession, useTask } from '../src/session';
 import { Button, Field, goBack, Notice, Screen, Text, Title } from '../src/ui/kit';
 import { words } from '../src/ui/words';
@@ -11,14 +12,18 @@ export default function Join() {
   const { busy, problem, run } = useTask();
   const [typed, setTyped] = useState('');
   const [invite, setInvite] = useState<Invite | null>(null);
-  const back = () => goBack(kitchen || visiting.length ? '/friends' : '/name-kitchen');
+  const back = () => goBack(!LATER && kitchen ? '/kitchen' : kitchen || visiting.length ? '/friends' : '/name-kitchen');
   const code = readCode(typed);
 
   if (!invite) {
     return (
       <Screen
         title="Join a kitchen" back={back} tab="Your invite"
-        footer={<Button label={busy ? 'Checking…' : 'Next'} disabled={!code} busy={busy} onPress={() => run(async () => { setInvite(await backend.lookAtInvite(code)); })} />}
+        footer={<Button label={busy ? 'Checking…' : 'Next'} disabled={!code} busy={busy} onPress={() => run(async () => {
+          const found = await backend.lookAtInvite(code);
+          if (found.role === 'guest' && !LATER) throw new AppError('invite-over');
+          setInvite(found);
+        })} />}
       >
         <Field plain label="Invite code" value={typed} onChangeText={setTyped} autoCapitalize="characters" autoCorrect={false} />
         <Text size={18}>Type the code from your invite, or paste the whole message.</Text>
