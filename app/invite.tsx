@@ -22,7 +22,7 @@ export default function InviteSomeone() {
     const send = () => { Share.share({ message: inviteText(kitchen.name, role, code) }).catch(() => {}); };
     return (
       <Screen
-        title="Send the invite" back={back} tab={role === 'cook' ? 'For a cook' : 'For a guest'}
+        title="Send the invite" back={back} tab={!LATER || role === 'cook' ? 'For a cook' : 'For a guest'}
         footer={<><Button label="Send it" onPress={send} /><Button kind="quiet" label="Done" onPress={back} /></>}
       >
         <Title>Here’s their code.</Title>

@@ -1,9 +1,9 @@
-import { LATER } from '../config';
+import { EMAIL_SIGN_IN, LATER } from '../config';
 import type { Problem } from '../data/types';
 
 /** One plain sentence for each thing that can go wrong. */
 export const words: Record<Problem, string> = {
-  'wrong-login': 'That email and password don’t match. Try again, or reset your password.',
+  'wrong-login': `That email and password don’t match. Try again${EMAIL_SIGN_IN ? ', or reset your password' : ''}.`,
   'email-taken': 'This email already has an account. Log in instead.',
   'provider-unfinished': LATER ? 'Sign-in didn’t finish. Try again, or pick another way in.' : 'Sign-in didn’t finish. Try again.',
   'link-expired': 'This link has run out. Ask for a new one.',

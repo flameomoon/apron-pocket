@@ -4,6 +4,7 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Crypto from 'expo-crypto';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
+import { LATER } from '../config';
 import { tidy } from './sections';
 import { AppError, type Backend, type Credit, type Decision, type Ingredient, type Invite, type Kitchen, type Problem, type RecipeDraft, type Role, type SectionColor } from './types';
 
@@ -149,6 +150,7 @@ export function supabaseBackend(url: string, key: string): Backend {
         return 'done';
       }
 
+      if (!LATER) throw new AppError('provider-unfinished');
       const redirectTo = Linking.createURL('/');
       const { data, error } = await db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo, skipBrowserRedirect: true } });
       if (error) fail(error, 'provider-unfinished');

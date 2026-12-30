@@ -32,7 +32,7 @@ export default function Join() {
     );
   }
 
-  const cook = invite.role === 'cook';
+  const cook = !LATER || invite.role === 'cook';
   const join = () => run(async () => {
     const id = await backend.acceptInvite(code);
     await refresh();
@@ -43,12 +43,12 @@ export default function Join() {
   });
   return (
     <Screen
-      title="You’re invited" back={() => setInvite(null)} tab={cook ? 'You’ll be a cook' : 'You’ll be a guest'}
+      title="You’re invited" back={() => setInvite(null)} tab={!LATER || cook ? 'You’ll be a cook' : 'You’ll be a guest'}
       footer={<><Button label={busy ? 'Joining…' : `Join ${invite.kitchen}`} busy={busy} onPress={join} /><Button kind="quiet" label="Not now" onPress={back} /></>}
     >
-      <Title>{cook ? `${invite.from || 'A friend'} wants to cook with you.` : `${invite.from || 'A friend'} invited you to ${invite.kitchen}.`}</Title>
-      <Text size={18}>{cook ? `Add recipes to ${invite.kitchen} together, and edit what’s there.` : 'Look around and see every recipe. Only their cooks can change things.'}</Text>
-      <Text size={18}>{cook ? 'Everyone in the kitchen sees what you add, and its cooks see your name.' : 'Their cooks can see your name.'}</Text>
+      <Title>{!LATER || cook ? `${invite.from || 'A friend'} wants to cook with you.` : `${invite.from || 'A friend'} invited you to ${invite.kitchen}.`}</Title>
+      <Text size={18}>{!LATER || cook ? `Add recipes to ${invite.kitchen} together, and edit what’s there.` : 'Look around and see every recipe. Only their cooks can change things.'}</Text>
+      <Text size={18}>{!LATER || cook ? 'Everyone in the kitchen sees what you add, and its cooks see your name.' : 'Their cooks can see your name.'}</Text>
       {problem && <Notice>{words[problem]}</Notice>}
     </Screen>
   );

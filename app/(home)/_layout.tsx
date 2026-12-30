@@ -30,12 +30,11 @@ export default function Home() {
         return <NavBar at={name === 'friends' ? 'friends' : 'kitchen'} into={kitchen?.sections.find((s) => s.id === open)?.id} />;
       }}
     >
-      <Tabs.Protected guard={!!kitchen}>
-        <Tabs.Screen name="kitchen" />
-      </Tabs.Protected>
-      <Tabs.Protected guard={LATER}>
-        <Tabs.Screen name="friends" />
-      </Tabs.Protected>
+      {/* A list, because Tabs complains about an empty child. */}
+      {[
+        <Tabs.Protected key="kitchen" guard={!!kitchen}><Tabs.Screen name="kitchen" /></Tabs.Protected>,
+        ...(LATER ? [<Tabs.Screen key="friends" name="friends" />] : []),
+      ]}
     </Tabs>
   );
 }

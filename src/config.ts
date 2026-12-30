@@ -14,9 +14,13 @@ export const SUPABASE_KEY = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? 
 
 /**
  * Version 1 leaves out what isn't finished: the Kitchens tab and guests, Google and email sign-in, sharing what was
- * cooked, and reading recipes from photos, files and websites. All of it is still here. Set this to true to bring it back.
+ * cooked, and reading recipes from photos, files and websites. All of it is still in this
+ * repository, but tools/leave-out-later.js keeps it out of the app. EXPO_PUBLIC_SHOW_LATER=1 brings it back.
  */
 export const LATER = process.env.EXPO_PUBLIC_SHOW_LATER === '1';
 
-/** Email accounts for testing. An App Store build has a server and isn't a development build, so it never shows them. */
+/**
+ * Making an account with an email, for testing. An App Store build has a server and isn't a development build, so it
+ * only lets people who already have such an account log in, which Apple's reviewers need.
+ */
 export const EMAIL_SIGN_IN = LATER || !SUPABASE_URL || process.env.NODE_ENV !== 'production';

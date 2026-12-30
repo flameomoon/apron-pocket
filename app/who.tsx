@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { LATER } from '../src/config';
 import type { Member } from '../src/data/types';
 import { useSession, useTask } from '../src/session';
 import { color } from '../src/theme';
@@ -32,7 +33,7 @@ export default function Who() {
             <View style={styles.initial} aria-hidden><Text size={20} weight="heavy">{(p.name || '?').charAt(0).toUpperCase()}</Text></View>
             <View style={styles.words}>
               <Text size={19} weight="heavy">{p.name || 'No name yet'}{p.id === person!.id ? ' (you)' : ''}</Text>
-              <Text size={16} tint={color.deepSage}>{p.role === 'cook' ? 'Cook. Adds and edits recipes' : 'Guest. Looks around'}</Text>
+              <Text size={16} tint={color.deepSage}>{!LATER || p.role === 'cook' ? 'Cook. Adds and edits recipes' : 'Guest. Looks around'}</Text>
             </View>
           </View>
           {p.id !== person!.id && leaving !== p.id && <TextLink label={`Remove ${p.name || `this ${p.role}`}`} onPress={() => setLeaving(p.id)} />}

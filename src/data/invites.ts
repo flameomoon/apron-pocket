@@ -1,4 +1,4 @@
-import { APP_NAME } from '../config';
+import { APP_NAME, LATER } from '../config';
 import type { Role } from './types';
 
 /** No 0, 1, I or O, so a code read aloud can't be mistaken. */
@@ -15,4 +15,4 @@ export function readCode(typed: string) {
 }
 
 export const inviteText = (kitchen: string, role: Role, code: string) =>
-  `${role === 'cook' ? `Come cook with me in ${kitchen}` : `Come see what’s cooking in ${kitchen}`} on ${APP_NAME}. In the app, tap “I have an invite” and enter ${showCode(code)}. It works for one person, for ${INVITE_DAYS} days.`;
+  `${!LATER || role === 'cook' ? `Come cook with me in ${kitchen}` : `Come see what’s cooking in ${kitchen}`} on ${APP_NAME}. In the app, tap “I have an invite” and enter ${showCode(code)}. It works for one person, for ${INVITE_DAYS} days.`;
