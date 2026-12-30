@@ -1,8 +1,8 @@
 import { Tabs } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Dimensions, Easing } from 'react-native';
+import { Dimensions, Easing } from 'react-native';
 import { useSession } from '../../src/session';
 import { color } from '../../src/theme';
+import { useReduceMotion } from '../../src/ui/motion';
 import { NavBar } from '../../src/ui/nav';
 
 /** "Our recipes" and "Friends' kitchens", side by side. Switching slides between them while the bar stays still. */
@@ -35,14 +35,4 @@ export default function Home() {
       <Tabs.Screen name="friends" />
     </Tabs>
   );
-}
-
-function useReduceMotion() {
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    AccessibilityInfo.isReduceMotionEnabled().then(setOn, () => {});
-    const change = AccessibilityInfo.addEventListener('reduceMotionChanged', setOn);
-    return () => change.remove();
-  }, []);
-  return on;
 }

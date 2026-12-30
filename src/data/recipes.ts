@@ -85,7 +85,7 @@ export const isEmptyForm = (f: RecipeForm) => JSON.stringify(fromForm(f, null)) 
 
 export const countOf = (n: number, word = 'recipe') => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-function dayText(date: string, now: Date): string {
+export function dayText(date: string, now: Date): string {
   const day = new Date(date);
   if (day.toDateString() === now.toDateString()) return 'today';
   const sameYear = day.getFullYear() === now.getFullYear();

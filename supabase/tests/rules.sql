@@ -191,3 +191,55 @@ select pg_temp.be(:zoe);
 select pg_temp.ok(pg_temp.fails(format('select public.accept_invite(%L)', :'late_code')) = 'IN001', 'an invite runs out');
 select pg_temp.be(null);
 select pg_temp.ok(pg_temp.refused(format('select public.look_at_invite(%L)', :'late_code')), 'signed-out visitors cannot look at invites');
+
+-- "Can't decide". Zoe and Gus cook together. Una has never been in their kitchen.
+select '99999999-0000-0000-0000-000000000009' as una \gset
+reset role;
+insert into auth.users (id, email) values (:'una', 'una@example.com');
+delete from public.recipes where kitchen_id = :'z';
+insert into public.recipes (kitchen_id, name, last_made) values (:'z', 'Toast', now()), (:'z', 'Soup', null), (:'z', 'Tacos', now() - interval '8 days'), (:'z', 'Curry', now()), (:'z', 'Stew', now());
+select array_agg(id) as dishes from public.recipes where kitchen_id = :'z' \gset
+select pg_temp.be(:zoe);
+select pg_temp.ok(pg_temp.fails(format('select public.start_deciding(%L, %L)', :'z', '{}')) = '22023', 'the pocket needs two recipes');
+create function pg_temp.now(k uuid) returns jsonb language sql as $$ select public.decision_now(k) $$;
+select public.start_deciding(:'z', :'dishes');
+select pg_temp.now(:'z') ->> 'id' as d, pg_temp.now(:'z') -> 'cards' ->> 0 as c0, pg_temp.now(:'z') -> 'cards' ->> 1 as c1 \gset
+select pg_temp.ok((select array_agg(name order by name) from public.recipes where id in (:'c0', :'c1')) = '{Soup,Tacos}', 'what was made this week waits its turn');
+select pg_temp.ok(pg_temp.refused('select * from public.decisions'), 'nobody reads the choices directly');
+select public.choose_dinner(:'d', :'c1');
+select pg_temp.ok(pg_temp.now(:'z') ->> 'mine' = '1' and pg_temp.now(:'z') ->> 'kept' is null, 'a choice is kept');
+select pg_temp.be(:'una');
+select pg_temp.ok(pg_temp.refused(format('select public.decision_now(%L)', :'z')) and pg_temp.refused(format('select public.choose_dinner(%L, %L)', :'d', :'c0'))
+  and pg_temp.refused(format('select public.pull_two_more(%L)', :'d')) and pg_temp.refused(format('select public.start_deciding(%L, %L)', :'z', :'dishes')), 'a stranger cannot look, choose or start');
+select public.stop_deciding(:'d');
+select pg_temp.be(:gus);
+select pg_temp.ok(pg_temp.now(:'z') ->> 'mine' is null and pg_temp.now(:'z') ->> 'theirs' is null, 'the other cook cannot see it before choosing, and a stranger could not stop it');
+select public.pull_two_more(:'d');
+select pg_temp.ok((pg_temp.now(:'z') ->> 'swapped')::boolean and not (pg_temp.now(:'z') ->> 'more')::boolean and not (pg_temp.now(:'z') -> 'cards' ? :'c0'), 'neither brings out two more, once');
+select pg_temp.now(:'z') -> 'cards' ->> 0 as n0, pg_temp.now(:'z') -> 'cards' ->> 1 as n1 \gset
+select public.choose_dinner(:'d', :'c0');
+select pg_temp.ok(pg_temp.now(:'z') ->> 'mine' is null, 'a late tap on a card that left changes nothing');
+select public.choose_dinner(:'d', :'n1');
+select pg_temp.ok(pg_temp.now(:'z') ->> 'kept' is null, 'and the first choice was cleared');
+select pg_temp.be(:zoe);
+select public.choose_dinner(:'d', :'n0');
+select pg_temp.now(:'z') ->> 'kept' as kept \gset
+select pg_temp.ok(:'kept' in ('0', '1') and pg_temp.now(:'z') ->> 'theirs' = '1', 'a split keeps one of the two');
+select public.choose_dinner(:'d', :'n1');
+select pg_temp.be(:gus);
+select pg_temp.ok(pg_temp.now(:'z') ->> 'kept' = :'kept', 'and it is the same dinner on both phones');
+select pg_temp.be(:zoe);
+select public.start_deciding(:'z', :'dishes');
+select pg_temp.now(:'z') ->> 'id' as d, pg_temp.now(:'z') -> 'cards' ->> 1 as c1 \gset
+select pg_temp.ok(pg_temp.fails(format('select public.choose_dinner(%L, null)', :'d')) = '22023', 'whoever starts has to choose');
+select pg_temp.be(:gus);
+select public.choose_dinner(:'d', null);
+select pg_temp.ok((pg_temp.now(:'z') ->> 'either')::boolean and pg_temp.now(:'z') ->> 'kept' is null, 'happy with either waits for the first cook');
+select pg_temp.be(:zoe);
+select pg_temp.ok(not (pg_temp.now(:'z') ->> 'either')::boolean, 'who is not told');
+select public.choose_dinner(:'d', :'c1');
+select pg_temp.ok(pg_temp.now(:'z') ->> 'kept' = '1', 'and goes with their choice');
+select public.stop_deciding(:'d');
+select pg_temp.ok(pg_temp.now(:'z') is null, 'a cook can put it away');
+select pg_temp.be(null);
+select pg_temp.ok(pg_temp.refused(format('select public.decision_now(%L)', :'z')), 'signed-out visitors cannot look');

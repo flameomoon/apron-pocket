@@ -1,4 +1,5 @@
 import { sameName, tidy } from './sections';
+import { choose, deal, pullTwoMore, seenBy, type Side, type Table } from './deciding';
 import { INVITE_DAYS, INVITE_LETTERS } from './invites';
 import { AppError, type Backend, type Kitchen, type Person, type Role, type Snapshot } from './types';
 
@@ -11,6 +12,7 @@ type Membership = { kitchenId: string; personId: string; role: Role };
 type Saved = {
   people: Person[]; kitchens: Kitchen[]; members: Membership[]; current: string | null; cooked: CookedOnce[];
   invites: { code: string; kitchenId: string; role: Role; madeBy: string; until: number }[];
+  deciding?: (Table & { kitchenId: string })[];
 };
 /** How it was saved before kitchens could be shared. */
 type Before = { accounts: { person: Person; kitchen: Kitchen | null; cooked?: CookedOnce[] }[]; current: string | null };
@@ -69,6 +71,14 @@ export function previewBackend(store: Store): Backend {
     if (!invite) throw new AppError('invite-over');
     return invite;
   };
+  const sideOf = (saved: Saved, t: Table): Side | null => (t.startedBy === saved.current ? 'first' : !t.joinedBy || t.joinedBy === saved.current ? 'second' : null);
+  const answer = (decisionId: string, how: (table: Table, side: Side) => Table) => change((a) => {
+    const at = a.deciding?.findIndex((d) => d.id === decisionId) ?? -1;
+    const table = a.deciding?.[at];
+    const side = table && roleIn(a, table.kitchenId) === 'cook' ? sideOf(a, table) : null;
+    if (!table || !side) throw new AppError('unknown');
+    a.deciding![at] = { ...table, ...how(table, side), joinedBy: side === 'second' ? a.current : table.joinedBy };
+  });
   const open = async (name: string, email: string) => {
     const saved = await read();
     const person = find(saved, email) ?? { id: id(), name: tidy(name), email: tidy(email), photo: null };
@@ -202,5 +212,20 @@ export function previewBackend(store: Store): Backend {
       if (personId !== a.current && roleIn(a, kitchenId) !== 'cook') throw new AppError('unknown');
       a.members = a.members.filter((m) => m.kitchenId !== kitchenId || m.personId !== personId || m.role !== 'guest');
     }),
+    startDeciding: (kitchenId, recipeIds) => change((a) => {
+      if (roleIn(a, kitchenId) !== 'cook') throw new AppError('unknown');
+      const recipes = kitchenOf(a).recipes.filter((r) => recipeIds.includes(r.id));
+      a.deciding = [...(a.deciding ?? []).filter((d) => d.kitchenId !== kitchenId), { ...deal(id(), a.current!, recipes), kitchenId }];
+    }),
+    async decision(kitchenId) {
+      const saved = await read();
+      const table = saved.deciding?.find((d) => d.kitchenId === kitchenId);
+      if (!table || roleIn(saved, kitchenId) !== 'cook') return null;
+      const side = sideOf(saved, table);
+      return side && seenBy(table, side);
+    },
+    chooseDinner: (decisionId, recipeId) => answer(decisionId, (table, side) => choose(table, side, recipeId)),
+    pullTwoMore: (decisionId) => answer(decisionId, pullTwoMore),
+    stopDeciding: (decisionId) => change((a) => { a.deciding = a.deciding?.filter((d) => d.id !== decisionId); }),
   };
 }

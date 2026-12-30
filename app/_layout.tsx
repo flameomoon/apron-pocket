@@ -54,6 +54,8 @@ function Screens() {
         <Stack.Protected guard={!!person && !!kitchen}>
           <Stack.Screen name="share" options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
           <Stack.Screen name="who" />
+          <Stack.Screen name="decide" options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
+          <Stack.Screen name="this-or-that" options={{ animation: 'fade' }} />
           <Stack.Screen name="invite" />
           <Stack.Screen name="sections" />
           <Stack.Screen name="new-section" />

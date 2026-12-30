@@ -9,6 +9,7 @@ import { useSession, useTask } from '../../src/session';
 import { color } from '../../src/theme';
 import { Logo } from '../../src/ui/art';
 import { Button, FolderLabel, Notice, Pill, RoundButton, Text, TextLink, Title } from '../../src/ui/kit';
+import { CantDecideCard } from '../../src/ui/deciding';
 import { DishCard } from '../../src/ui/dish-card';
 import { NAV_SPACE } from '../../src/ui/nav';
 import { SectionStrip } from '../../src/ui/section-strip';
@@ -64,6 +65,7 @@ export default function KitchenScreen() {
                 <Text size={18} weight="heavy" accessibilityLiveRegion="polite">{dishes.length ? countOf(dishes.length) : ''}</Text>
                 <TextLink label="See all sections" onPress={() => router.push('/sections')} />
               </View>
+              {!section && kitchen.recipes.length > 1 && <CantDecideCard />}
             </>
           }
           ListEmptyComponent={
