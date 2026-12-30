@@ -1,11 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { madeText } from '../src/data/recipes';
 import { useSession, useTask } from '../src/session';
 import { color } from '../src/theme';
-import { Icon } from '../src/ui/art';
 import { DishHero, PhotoSheet } from '../src/ui/dish-photo';
 import { Button, goBack, Notice, RoundButton, Screen, Text, TextLink, Title } from '../src/ui/kit';
 import { Part } from '../src/ui/part';
@@ -31,12 +30,7 @@ export default function RecipePage() {
     <View style={styles.tools}>
       <RoundButton icon="back" label="Back" fill={color.cream} onPress={back} />
       <View style={{ flex: 1 }} />
-      {!visiting && !recipe.photo && (
-        <Pressable accessibilityRole="button" accessibilityLabel="Add a photo" onPress={() => setPicking(true)} style={styles.addPhoto}>
-          <Icon name="camera" />
-          <Text weight="heavy" maxFontSizeMultiplier={1.5}>Add a photo</Text>
-        </Pressable>
-      )}
+      {!visiting && !recipe.photo && <RoundButton icon="camera" label="Add a photo" fill={color.cream} onPress={() => setPicking(true)} />}
       {!visiting && <RoundButton icon="pencil" label="Edit this recipe" fill={color.cream} onPress={() => router.push({ pathname: '/edit-recipe', params: { id } })} />}
     </View>
   );
@@ -95,6 +89,5 @@ export default function RecipePage() {
 const styles = StyleSheet.create({
   hero: { height: 300 },
   tools: { flexDirection: 'row', gap: 8 },
-  addPhoto: { minHeight: 46, paddingLeft: 13, paddingRight: 16, borderRadius: 23, backgroundColor: color.cream, flexDirection: 'row', alignItems: 'center', gap: 8 },
   header: { paddingHorizontal: 20, paddingBottom: 14, gap: 4 },
 });
