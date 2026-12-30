@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
+import { APP_NAME, LATER, EMAIL_SIGN_IN } from '../src/config';
 import { useSession, useTask } from '../src/session';
 import { color } from '../src/theme';
 import { Hero } from '../src/ui/art';
@@ -20,12 +21,17 @@ export default function SignUp() {
           {problem && <Notice>{words[problem]}</Notice>}
           <View style={{ gap: 12, marginTop: 8 }}>
             <WaysIn busy={busy} onPick={(p) => run(async () => { if ((await backend.continueWith(p)) === 'done') await refresh(); })} />
-            <Button label="Use my email" onPress={() => router.push('/create-account')} />
+            {LATER && <Button label="Use my email" onPress={() => router.push('/create-account')} />}
           </View>
         </View>
       }
     >
-      <Button kind="quiet" label="Log in" onPress={() => router.push('/log-in')} />
+      {LATER ? <Button kind="quiet" label="Log in" onPress={() => router.push('/log-in')} /> : (
+        <>
+          <Text size={18}>Continue with the same Apple Account, and {APP_NAME} opens your kitchen.</Text>
+          {EMAIL_SIGN_IN && <Button kind="quiet" label="Use a test email" onPress={() => router.push('/create-account')} />}
+        </>
+      )}
     </Screen>
   );
 }

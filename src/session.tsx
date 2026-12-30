@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { SUPABASE_KEY, SUPABASE_URL } from './config';
+import { LATER, SUPABASE_KEY, SUPABASE_URL } from './config';
 import { previewBackend } from './data/preview';
 import { supabaseBackend } from './data/supabase';
 import { AppError, type Backend, type Problem, type Snapshot } from './data/types';
@@ -24,7 +24,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [loadProblem, setLoadProblem] = useState<Problem | null>(null);
 
   const refresh = useCallback(async () => {
-    const next = await backend.load();
+    const now = await backend.load();
+    const next = LATER ? now : { ...now, visiting: [] };
     setSnapshot(next);
     setLoadProblem(null);
     return next;

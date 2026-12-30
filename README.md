@@ -13,6 +13,8 @@ npm run web
 
 With no server connected, the app runs in preview mode. Everything stays on your device, and passwords aren't stored or checked. To connect a server, copy `.env.example` to `.env.local` and fill it in. Never commit that file, because this repository is public.
 
+Version 1 hides what isn't finished yet, such as the Kitchens tab and reading recipes from photos. To see all of it, set `EXPO_PUBLIC_SHOW_LATER=1` in `.env.local`. The list is in `src/config.ts`.
+
 ## Run it in Xcode's simulator
 
 You need a Mac with Xcode and an iOS simulator installed, and [CocoaPods](https://cocoapods.org). If you use nvm, run `nvm use` first.

@@ -1,5 +1,6 @@
 import { Tabs } from 'expo-router';
 import { Dimensions, Easing } from 'react-native';
+import { LATER } from '../../src/config';
 import { useSession } from '../../src/session';
 import { color } from '../../src/theme';
 import { useReduceMotion } from '../../src/ui/motion';
@@ -32,7 +33,9 @@ export default function Home() {
       <Tabs.Protected guard={!!kitchen}>
         <Tabs.Screen name="kitchen" />
       </Tabs.Protected>
-      <Tabs.Screen name="friends" />
+      <Tabs.Protected guard={LATER}>
+        <Tabs.Screen name="friends" />
+      </Tabs.Protected>
     </Tabs>
   );
 }

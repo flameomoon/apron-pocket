@@ -2,13 +2,14 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LATER } from '../src/config';
 import { search, type Hit } from '../src/data/search';
 import type { Kitchen } from '../src/data/types';
 import { useSession } from '../src/session';
 import { color, font } from '../src/theme';
 import { Icon } from '../src/ui/art';
 import { DishCircle } from '../src/ui/dish-photo';
-import { Button, goBack, RoundButton, Text, Title } from '../src/ui/kit';
+import { Button, FolderLabel, goBack, RoundButton, Text, Title } from '../src/ui/kit';
 import { TwoTabs } from '../src/ui/section-strip';
 
 export default function Search() {
@@ -29,7 +30,7 @@ export default function Search() {
             autoFocus autoCorrect={false} autoCapitalize="none" returnKeyType="search" clearButtonMode="while-editing" style={styles.box}
           />
         </View>
-        <TwoTabs tabs={[['ours', 'Our recipes'], ['friends', 'Kitchens']]} at={tab} onPick={setTab} />
+        {LATER ? <TwoTabs tabs={[['ours', 'Our recipes'], ['friends', 'Kitchens']]} at={tab} onPick={setTab} /> : <FolderLabel>Our recipes</FolderLabel>}
       </View>
       <FlatList
         data={hits} keyExtractor={({ hit }) => hit.recipe.id} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
