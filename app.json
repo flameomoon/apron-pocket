@@ -1,14 +1,14 @@
 {
   "expo": {
     "name": "Apron Pocket",
-    "slug": "folder-kitchen",
-    "scheme": "folderkitchen",
+    "slug": "apron-pocket",
+    "scheme": "apronpocket",
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "bundleIdentifier": "app.folderkitchen.ios",
+      "bundleIdentifier": "app.apronpocket.ios",
       "supportsTablet": false,
       "usesAppleSignIn": true,
       "config": { "usesNonExemptEncryption": false }
