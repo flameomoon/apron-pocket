@@ -22,7 +22,7 @@ export default function NewSection() {
   });
   return (
     <Screen
-      title="New section" back={() => goBack('/sections')} tab="Your folder"
+      title="New section" back={() => goBack('/sections')} tab="Your pocket"
       header={<View style={styles.example} aria-hidden importantForAccessibility="no-hide-descendants" accessibilityElementsHidden><FolderCard name={tidy(name) || 'Soups'} note="No recipes yet" tint={tint} /></View>}
       footer={<Button label={busy ? 'Adding…' : 'Add section'} disabled={!tidy(name) || taken} busy={busy} onPress={save} />}
     >

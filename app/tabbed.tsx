@@ -35,7 +35,7 @@ export default function Tabbed() {
         </>
       }
     >
-      {!change && <Title size={29}>Tabbed.</Title>}
+      {!change && <Title size={29}>It’s in your pocket.</Title>}
       <Text size={18}>{home ? `It’s in ${home.name}. Want it in any others?` : 'Which sections does it go in? It’s always in All.'}</Text>
       <SectionPills picked={picked} onPick={setPicked} />
     </Screen>
