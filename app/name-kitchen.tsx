@@ -5,13 +5,13 @@ import { KITCHEN_NAME_MAX } from '../src/data/types';
 import { useSession, useTask } from '../src/session';
 import { color } from '../src/theme';
 import { Hero } from '../src/ui/art';
-import { Button, Field, goBack, Notice, Pill, Screen, Text, Title } from '../src/ui/kit';
+import { Button, Field, goBack, Notice, Pill, Screen, Text, TextLink, Title } from '../src/ui/kit';
 import { words } from '../src/ui/words';
 
 const IDEAS = ['Sunday Table', 'The Late Supper', 'Two Forks'];
 
 export default function NameKitchen() {
-  const { backend, kitchen, refresh } = useSession();
+  const { backend, kitchen, visiting, refresh } = useSession();
   const { busy, problem, run } = useTask();
   const [name, setName] = useState(kitchen?.name ?? '');
   const save = () => run(async () => {
@@ -35,6 +35,9 @@ export default function NameKitchen() {
         {IDEAS.map((idea) => <Pill key={idea} label={idea} picked={name === idea} onPress={() => setName(idea)} />)}
       </View>
       <Text>Friends see this name when you invite them. You can change it any time.</Text>
+      {!kitchen && (visiting.length
+        ? <TextLink label="Not now" onPress={() => goBack('/friends')} />
+        : <TextLink label="I have an invite" onPress={() => router.push('/join')} />)}
     </Screen>
   );
 }

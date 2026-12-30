@@ -1,21 +1,22 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { previewBackend } from '../src/data/preview';
 import { sameSections, saveNew, stillThere } from '../src/data/filing';
-import { addedText, amountText, emptyForm, fromForm, hasLooseAmount, isEmptyForm, isMany, toForm } from '../src/data/recipes';
-import type { Backend, RecipeDraft } from '../src/data/types';
+import { amountText, emptyForm, fromForm, hasLooseAmount, isEmptyForm, isMany, madeText, toForm } from '../src/data/recipes';
+import { search } from '../src/data/search';
+import type { Backend, Recipe, RecipeDraft } from '../src/data/types';
 import { creditForLink, webAddress } from '../src/import/link';
 
 const credit = { from: 'website', name: 'example.com', url: 'https://example.com/soup' } as const;
 const soup: RecipeDraft = {
   name: 'Lentil soup', total: 40, prep: null, serves: 4, stove: true, oven: false, pots: '1 pot', ovenF: null,
-  ingredients: [{ name: 'Lentils', amount: '1½', measure: 'cup' }], steps: ['Simmer.'], credit,
+  ingredients: [{ name: 'Lentils', amount: '1½', measure: 'cup' }], steps: ['Simmer.'], credit, photo: 'data:image/jpeg;base64,AA==',
 };
 
 describe('the form', () => {
   it('gives back the same recipe it was opened with', () => expect(fromForm(toForm(soup), credit)).toEqual(soup));
   it('drops empty rows, and leaves missing details empty instead of 0', () => {
     expect(fromForm({ ...emptyForm(), name: '  Toast ', total: '0', ovenF: '350', pots: '1 pan' }, null)).toEqual({
-      name: 'Toast', total: null, prep: null, serves: null, stove: false, oven: false, pots: '', ovenF: null, ingredients: [], steps: [], credit: null,
+      name: 'Toast', total: null, prep: null, serves: null, stove: false, oven: false, pots: '', ovenF: null, ingredients: [], steps: [], credit: null, photo: null,
     });
   });
   it('notices an amount with no ingredient', () => {
@@ -35,11 +36,13 @@ describe('words on the page', () => {
     const say = (amount: string, measure: 'cup' | 'whole' | 'taste' | 'handful') => amountText({ name: 'x', amount, measure });
     expect([say('2', 'cup'), say('1', 'handful'), say('3', 'whole'), say('', 'cup'), say('', 'taste')]).toEqual(['2 cups', '1 handful', '3', '', 'to taste']);
   });
-  it('says when it was added', () => {
+  it('says when it was last made, or added if nobody has cooked it', () => {
+    const addedText = (addedAt: string, at: Date) => madeText({ addedAt, lastMade: null }, at);
     const now = new Date(2026, 11, 28, 18);
     expect(addedText(new Date(2026, 11, 28, 1).toISOString(), now)).toBe('Added today');
     expect(addedText(new Date(2026, 11, 12).toISOString(), now)).toBe('Added Dec 12');
     expect(addedText(new Date(2025, 11, 12).toISOString(), now)).toBe('Added Dec 12, 2025');
+    expect(madeText({ addedAt: now.toISOString(), lastMade: new Date(2026, 11, 12).toISOString() }, now)).toBe('Last made Dec 12');
   });
 });
 
@@ -78,9 +81,26 @@ describe('saved recipes', () => {
     await app.removeRecipe(id);
     expect((await kitchen()).recipes).toEqual([]);
   });
+  it('keeps the last made date right through undoing', async () => {
+    const id = await app.addRecipe('', soup);
+    const made = async () => (await kitchen()).recipes[0]!.lastMade;
+    expect(await made()).toBeNull();
+    const first = await app.cookedIt(id);
+    const firstAt = await made();
+    expect(firstAt).not.toBeNull();
+    await app.undoCooked(await app.cookedIt(id));
+    expect(await made()).toBe(firstAt);
+    await app.shareCooked(first);
+    await app.undoCooked(first);
+    expect(await made()).toBeNull();
+    await expect(app.shareCooked(first)).rejects.toMatchObject({ problem: 'unknown' });
+  });
   it('opens a kitchen saved before recipes existed', async () => {
     raw = raw!.replace(',"recipes":[]', '');
     expect((await kitchen()).recipes).toEqual([]);
+    await app.addRecipe('', { ...soup, photo: null });
+    raw = raw!.replace(',"photo":null', '').replace(',"lastMade":null', '');
+    expect((await kitchen()).recipes[0]).toMatchObject({ photo: null, lastMade: null });
   });
 });
 
@@ -114,4 +134,22 @@ describe('filing a new recipe', () => {
     const now = await kitchen();
     expect(stillThere(now, [now.sections[1]!.id, 'gone'])).toEqual([now.sections[1]!.id]);
   });
+});
+
+describe('search', () => {
+  const dish = (id: string, name: string, sectionIds: string[], ...ingredients: string[]): Recipe =>
+    ({ ...soup, id, name, sectionIds, addedAt: '', lastMade: null, ingredients: ingredients.map((n) => ({ name: n, amount: '', measure: 'cup' })) });
+  const all = {
+    sections: [{ id: 's', name: 'Chicken', color: 'blue' as const }],
+    recipes: [dish('1', 'Rigatoni', ['s'], 'Tomatoes', 'Arugula'), dish('2', 'Chicken curry', []), dish('3', 'Sautéed greens', [], 'Chicken stock')],
+  };
+  const ids = (typed: string) => search(all, typed).map((h) => h.recipe.id);
+  it('finds names first, then sections, then ingredients', () => expect(ids('chick')).toEqual(['2', '1', '3']));
+  it('says which ingredient matched', () => expect(search(all, 'arug')).toMatchObject([{ recipe: { id: '1' }, through: 'Arugula' }]));
+  it('needs every word, and ignores accents and capitals', () => {
+    expect(ids('RIGATONI tomato')).toEqual(['1']);
+    expect(ids('rigatoni beef')).toEqual([]);
+    expect(ids('sauteed')).toEqual(['3']);
+  });
+  it('shows everything until something is typed', () => expect(ids('  ')).toEqual(['1', '2', '3']));
 });

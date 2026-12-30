@@ -58,3 +58,23 @@ describe('sections', () => {
     expect(sameName('Baking', ' baking ')).toBe(true);
   });
 });
+
+describe('about you', () => {
+  it('keeps a new name and photo, can remove the photo, and leaves other accounts alone', async () => {
+    await app.signUp('Alex', 'alex@example.com', 'long enough');
+    expect((await app.load()).person).toMatchObject({ name: 'Alex', photo: null });
+    await app.changeMe({ name: '  Alex  P ', photo: 'data:image/jpeg;base64,x' });
+    expect((await start().load()).person).toMatchObject({ name: 'Alex P', email: 'alex@example.com', photo: 'data:image/jpeg;base64,x' });
+    await app.signOut();
+    await app.signUp('Sam', 'sam@example.com', 'long enough');
+    expect((await app.load()).person?.photo).toBe(null);
+    await app.signOut();
+    await app.logIn('alex@example.com', 'long enough');
+    await app.changeMe({ name: 'Alex P', photo: null });
+    expect((await app.load()).person?.photo).toBe(null);
+  });
+  it('opens accounts saved before photos existed', async () => {
+    saved.set('preview-v1', JSON.stringify({ accounts: [{ person: { id: 'a', name: 'Alex', email: 'alex@example.com' }, kitchen: null }], current: 'a' }));
+    expect((await app.load()).person?.photo).toBe(null);
+  });
+});

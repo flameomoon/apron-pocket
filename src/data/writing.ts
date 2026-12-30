@@ -7,7 +7,7 @@ const key = (kitchenId: string) => `writing-v1:${kitchenId}`;
 export async function unfinished(kitchenId: string): Promise<RecipeForm | null> {
   try {
     const raw = await AsyncStorage.getItem(key(kitchenId));
-    return raw ? (JSON.parse(raw) as RecipeForm) : null;
+    return raw ? ({ photo: null, ...JSON.parse(raw) } as RecipeForm) : null;
   } catch { return null; }
 }
 export const keepWriting = (kitchenId: string, form: RecipeForm) => AsyncStorage.setItem(key(kitchenId), JSON.stringify(form)).catch(() => {});

@@ -22,7 +22,7 @@ export default function Layout() {
 }
 
 function Screens() {
-  const { ready, person, kitchen } = useSession();
+  const { ready, person, kitchen, visiting } = useSession();
   useEffect(() => { if (ready) SplashScreen.hideAsync(); }, [ready]);
   if (!ready) return null;
   return (
@@ -40,10 +40,22 @@ function Screens() {
         </Stack.Protected>
         <Stack.Protected guard={!!person}>
           <Stack.Screen name="name-kitchen" />
+          <Stack.Screen name="join" />
+        </Stack.Protected>
+        {/* A guest can look around before naming a kitchen of their own. */}
+        <Stack.Protected guard={!!person && (!!kitchen || visiting.length > 0)}>
+          <Stack.Screen name="friends" options={{ animation: 'fade' }} />
+          <Stack.Screen name="visit" />
+          <Stack.Screen name="recipe" />
+          <Stack.Screen name="settings" />
+          <Stack.Screen name="about-you" />
+          <Stack.Screen name="delete-account" />
         </Stack.Protected>
         <Stack.Protected guard={!!person && !!kitchen}>
           <Stack.Screen name="kitchen" options={{ animation: 'fade' }} />
-          <Stack.Screen name="friends" options={{ animation: 'fade' }} />
+          <Stack.Screen name="share" options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
+          <Stack.Screen name="who" />
+          <Stack.Screen name="invite" />
           <Stack.Screen name="sections" />
           <Stack.Screen name="new-section" />
           <Stack.Screen name="add" options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
@@ -51,10 +63,9 @@ function Screens() {
           <Stack.Screen name="write" />
           <Stack.Screen name="bring-in" options={{ gestureEnabled: false }} />
           <Stack.Screen name="tabbed" options={{ gestureEnabled: false }} />
-          <Stack.Screen name="recipe" />
+          <Stack.Screen name="cooked" options={{ gestureEnabled: false }} />
+          <Stack.Screen name="search" options={{ animation: 'fade' }} />
           <Stack.Screen name="edit-recipe" options={{ gestureEnabled: false }} />
-          <Stack.Screen name="settings" />
-          <Stack.Screen name="delete-account" />
         </Stack.Protected>
       </Stack>
     </>

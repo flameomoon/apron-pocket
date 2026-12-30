@@ -51,6 +51,17 @@ select pg_temp.ok(pg_temp.bad('update public.recipes set ingredients = ''[{"name
 select pg_temp.ok(pg_temp.bad('update public.recipes set ingredients = ''[{"name":"Salt"}]'''), 'an ingredient with missing parts is refused');
 select pg_temp.ok(pg_temp.bad('update public.recipes set ingredients = ''{}'''), 'ingredients must be a list');
 select pg_temp.ok(pg_temp.bad(format('insert into public.recipes (kitchen_id, name, credit) values (%L, ''x'', ''{"from":"website","name":"x","url":"javascript:alert(1)"}'')', :'k')), 'credit can only be a web link');
+select public.cooked_it(:'r') as c1 \gset
+select pg_temp.ok((select last_made is not null from public.recipes), 'cooking a recipe sets its last made date');
+select public.cooked_it(:'r') as c2 \gset
+update public.cooked set shared = true where id = :'c2';
+select pg_temp.ok(pg_temp.refused('update public.recipes set last_made = now()'), 'nobody can set the last made date directly');
+select pg_temp.ok(pg_temp.refused('update public.cooked set cooked_at = now()'), 'nobody can change when it was cooked');
+insert into storage.objects (bucket_id, name) values ('dish-photos', :'k' || '/soup.jpg');
+update public.recipes set photo_path = :'k' || '/soup.jpg';
+select pg_temp.ok((select count(*) from storage.objects) = 1, 'a cook adds a dish photo');
+select pg_temp.ok(pg_temp.bad(format('update public.recipes set photo_path = %L', gen_random_uuid() || '/x.jpg')), 'a recipe cannot point at another kitchen''s photo');
+select pg_temp.ok(pg_temp.refused('insert into storage.objects (bucket_id, name) values (''dish-photos'', ''loose.jpg'')'), 'a photo outside a kitchen folder is refused');
 
 reset role;
 insert into public.memberships (kitchen_id, person_id, role) values (:'k', :ben, 'cook'), (:'k', :gus, 'guest');
@@ -65,12 +76,21 @@ select pg_temp.ok(pg_temp.refused('update public.kitchens set name = ''x'''), 'g
 select pg_temp.ok(pg_temp.refused('update public.memberships set role = ''cook'''), 'guest cannot become a cook');
 
 select pg_temp.ok((select count(*) from public.recipes) = 1 and (select count(*) from public.recipe_sections) = 1, 'guest sees recipes');
+select pg_temp.ok((select count(*) from public.cooked) = 1 and (select last_made is not null from public.recipes), 'guest sees only shared dinners, and the last made date');
+select pg_temp.ok((select count(*) from storage.objects) = 1, 'guest sees dish photos');
+select pg_temp.ok(pg_temp.refused(format('insert into storage.objects (bucket_id, name) values (''dish-photos'', %L)', :'k' || '/x.jpg')) and pg_temp.refused('delete from storage.objects'), 'guest cannot add or remove dish photos');
+select pg_temp.ok(pg_temp.refused(format('select public.cooked_it(%L)', :'r')), 'guest cannot say it was cooked');
+select pg_temp.ok(pg_temp.refused('update public.cooked set shared = false'), 'guest cannot take a shared dinner back');
+select pg_temp.ok(pg_temp.refused('delete from public.cooked'), 'guest cannot undo a dinner');
 select pg_temp.ok(pg_temp.refused(format('insert into public.recipes (kitchen_id, name) values (%L, ''Mine'')', :'k')), 'guest cannot add a recipe');
 select pg_temp.ok(pg_temp.refused('update public.recipes set name = ''x'''), 'guest cannot change a recipe');
 select pg_temp.ok(pg_temp.refused('delete from public.recipes'), 'guest cannot remove a recipe');
 select pg_temp.ok(pg_temp.refused(format('select public.set_recipe_sections(%L, ''{}'')', :'r')), 'guest cannot move a recipe');
 
 select pg_temp.be(:zoe);
+select pg_temp.ok((select count(*) from storage.objects) = 0, 'a stranger sees no dish photos');
+select pg_temp.ok(pg_temp.refused(format('insert into storage.objects (bucket_id, name) values (''dish-photos'', %L)', :'k' || '/x.jpg')) and pg_temp.refused('delete from storage.objects'), 'a stranger cannot add or remove dish photos');
+select pg_temp.ok((select count(*) from public.cooked) = 0 and pg_temp.refused(format('select public.cooked_it(%L)', :'r')), 'a stranger cannot see or add dinners');
 select pg_temp.ok((select count(*) from public.recipes) + (select count(*) from public.recipe_sections) = 0, 'a stranger sees no recipes');
 select pg_temp.ok(pg_temp.refused(format('insert into public.recipes (kitchen_id, name) values (%L, ''x'')', :'k')), 'a stranger cannot add a recipe');
 select pg_temp.ok(pg_temp.refused(format('select public.set_recipe_sections(%L, ''{}'')', :'r')), 'a stranger cannot move a recipe');
@@ -88,19 +108,35 @@ exception when foreign_key_violation then raise notice 'ok: a recipe stays out o
 select pg_temp.ok(pg_temp.refused(format('update public.recipes set kitchen_id = %L', :'k')), 'a recipe cannot be moved into another kitchen');
 
 select pg_temp.be(null);
+select pg_temp.ok((select count(*) from storage.objects) = 0 and pg_temp.refused(format('insert into storage.objects (bucket_id, name) values (''dish-photos'', %L)', :'k' || '/x.jpg')), 'signed-out visitors cannot see or add dish photos');
+select pg_temp.ok(pg_temp.refused('select * from public.cooked') and pg_temp.refused(format('select public.cooked_it(%L)', :'r')), 'signed-out visitors cannot see or add dinners');
 select pg_temp.ok(pg_temp.refused('select * from public.recipes'), 'signed-out visitors cannot read recipes');
 select pg_temp.ok(pg_temp.refused('select * from public.kitchens'), 'signed-out visitors cannot read kitchens');
 select pg_temp.ok(pg_temp.refused('select * from public.people'), 'signed-out visitors cannot read people');
 select pg_temp.ok(pg_temp.refused('select public.create_kitchen(''x'')'), 'signed-out visitors cannot make a kitchen');
 select pg_temp.ok(pg_temp.refused('select public.delete_my_account()'), 'signed-out visitors cannot delete accounts');
 
+select pg_temp.be(:ana);
+insert into storage.objects (bucket_id, name) values ('profile-photos', :ana || '/me.jpg');
+update public.people set photo_path = :ana || '/me.jpg' where id = :ana;
+select pg_temp.ok((select photo_path is not null from public.people where id = :ana), 'someone adds their own photo');
+select pg_temp.ok(pg_temp.bad(format('update public.people set photo_path = %L where id = %L', :ben || '/me.jpg', :ana)), 'nobody can use a photo from someone else''s folder');
+select pg_temp.ok(pg_temp.refused(format('insert into storage.objects (bucket_id, name) values (''profile-photos'', %L)', :ben || '/me.jpg')), 'nobody can add a photo for someone else');
+select pg_temp.be(:zoe);
+select pg_temp.ok(not exists (select 1 from storage.objects where bucket_id = 'profile-photos'), 'a stranger sees no profile photos');
+select pg_temp.ok(pg_temp.refused('delete from storage.objects where bucket_id = ''profile-photos'''), 'a stranger cannot remove a profile photo');
+
 select pg_temp.be(:ben);
+select pg_temp.ok((select count(*) from storage.objects where bucket_id = 'profile-photos') = 1, 'people in the kitchen see each other''s photos');
+select pg_temp.ok(pg_temp.refused('delete from storage.objects where bucket_id = ''profile-photos''') and pg_temp.refused(format('update public.people set photo_path = null where id = %L', :ana)), 'but cannot change or remove them');
 select pg_temp.ok((select count(*) from public.memberships) = 3, 'a cook sees everyone in the kitchen');
 select pg_temp.ok(pg_temp.refused(format('update public.people set name = ''x'' where id = %L', :ana)), 'nobody can rename someone else');
 update public.kitchens set name = 'Two Forks';
 delete from public.sections where name = 'Soups';
 select pg_temp.ok((select name from public.kitchens) = 'Two Forks' and (select count(*) from public.sections) = 1, 'the second cook can change the kitchen');
 select pg_temp.ok((select count(*) from public.recipes) = 1 and (select count(*) from public.recipe_sections) = 0, 'removing a section keeps its recipes');
+delete from public.cooked;
+select pg_temp.ok((select last_made is null from public.recipes), 'undoing every dinner clears the last made date');
 update public.recipes set name = 'Red lentil soup';
 select pg_temp.ok((select name from public.recipes) = 'Red lentil soup', 'the second cook can change a recipe');
 
@@ -113,3 +149,45 @@ select public.delete_my_account();
 reset role;
 select pg_temp.ok(not exists (select 1 from public.kitchens where id = :'k') and not exists (select 1 from public.sections where kitchen_id = :'k'), 'a kitchen with no cook left is deleted');
 select pg_temp.ok((select count(*) from auth.users) = 2 and (select count(*) from public.people) = 2, 'deleted accounts are gone, others stay');
+
+-- Invites. Zoe cooks in her own kitchen. Gus has none.
+create function pg_temp.fails(statement text) returns text language plpgsql as $$
+begin execute statement; return 'nothing'; exception when others then return sqlstate; end $$;
+select pg_temp.be(:zoe);
+select public.make_invite(:'z', 'guest') as guest_code \gset
+select public.make_invite(:'z', 'cook') as cook_code \gset
+select pg_temp.ok(:'guest_code' ~ '^[2-9A-HJ-NP-Z]{10}$' and :'guest_code' <> :'cook_code', 'an invite gets its own code');
+select pg_temp.ok(pg_temp.refused('select * from public.invites'), 'nobody reads the list of invites, not even its cook');
+select pg_temp.ok(pg_temp.fails(format('select public.accept_invite(%L)', :'guest_code')) = 'IN002', 'a cook cannot join their own kitchen as a guest');
+select pg_temp.be(:gus);
+select pg_temp.ok(pg_temp.refused(format('select public.make_invite(%L, ''cook'')', :'z')), 'a stranger cannot make an invite');
+select pg_temp.ok((select kitchen_name || invited_by || as_role from public.look_at_invite(:'guest_code')) = 'ZoeZoeguest', 'an invite says whose kitchen it is and which role');
+select pg_temp.ok((select count(*) from public.kitchens) = 0, 'looking at an invite does not open the kitchen');
+select pg_temp.ok(public.accept_invite(:'guest_code') = :'z', 'a guest joins');
+select pg_temp.ok((select count(*) from public.recipes) = 1 and (select name from public.kitchens) = 'Zoe', 'and sees the recipes');
+select pg_temp.ok(pg_temp.refused('update public.recipes set name = ''x'''), 'but cannot change them');
+select pg_temp.ok(pg_temp.refused(format('select public.make_invite(%L, ''guest'')', :'z')), 'and cannot invite others');
+select pg_temp.ok(pg_temp.fails(format('select public.look_at_invite(%L)', :'guest_code')) = 'IN001', 'an invite works once');
+select pg_temp.ok(pg_temp.refused(format('delete from public.memberships where person_id = %L', :zoe)), 'a guest cannot remove the cook');
+select pg_temp.be(:zoe);
+select pg_temp.ok((select count(*) from public.memberships) = 2, 'the cook sees the new guest');
+select pg_temp.ok(pg_temp.refused(format('delete from public.memberships where person_id = %L', :zoe)), 'a cook cannot leave the kitchen without one');
+delete from public.memberships where person_id = :gus;
+select pg_temp.be(:gus);
+select pg_temp.ok((select count(*) from public.recipes) = 0, 'a removed guest sees nothing');
+select public.create_kitchen('Gus') as g \gset
+select pg_temp.ok(pg_temp.fails(format('select public.accept_invite(%L)', :'cook_code')) = 'IN003', 'someone with a kitchen cannot join another as a cook');
+select public.delete_my_account();
+reset role;
+insert into auth.users (id, email) values (:gus, 'gus@example.com');
+select pg_temp.be(:gus);
+select pg_temp.ok(public.accept_invite(:'cook_code') = :'z', 'and their failed try did not use the invite up');
+update public.recipes set name = 'French toast';
+select pg_temp.ok((select name from public.recipes) = 'French toast', 'an invited cook can change recipes');
+select public.make_invite(:'z', 'guest') as late_code \gset
+reset role;
+update public.invites set expires_at = now() where code = :'late_code';
+select pg_temp.be(:zoe);
+select pg_temp.ok(pg_temp.fails(format('select public.accept_invite(%L)', :'late_code')) = 'IN001', 'an invite runs out');
+select pg_temp.be(null);
+select pg_temp.ok(pg_temp.refused(format('select public.look_at_invite(%L)', :'late_code')), 'signed-out visitors cannot look at invites');

@@ -10,5 +10,5 @@ export const exampleRecipe = (credit: Credit | null): RecipeDraft => ({
     { name: 'Smoked paprika', amount: '', measure: 'tsp' },
   ],
   steps: ['Warm the oil and paprika in a pan.', 'Add the chickpeas and cook until they start to crisp.', 'Stir in the spinach and squeeze over the lemon.'],
-  credit,
+  credit, photo: null,
 });

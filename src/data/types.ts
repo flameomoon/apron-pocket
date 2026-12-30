@@ -3,6 +3,7 @@ export type SectionColor = (typeof SECTION_COLORS)[number];
 export const STARTER_SECTIONS = ['Baking', 'Chicken', 'Meat', 'Vegetarian', 'Seafood'] as const;
 
 export const PASSWORD_MIN = 8;
+export const PERSON_NAME_MAX = 80;
 export const KITCHEN_NAME_MAX = 24;
 export const SECTION_NAME_MAX = 20;
 
@@ -19,14 +20,22 @@ export type RecipeDraft = {
   name: string; total: number | null; prep: number | null; serves: number | null;
   stove: boolean; oven: boolean; pots: string; ovenF: number | null;
   ingredients: Ingredient[]; steps: string[]; credit: Credit | null;
+  /** Something an image can show: a picture just picked (data:) or a link to a saved one (https:). */
+  photo: string | null;
 };
-export type Recipe = RecipeDraft & { id: string; sectionIds: string[]; addedAt: string };
+export type Recipe = RecipeDraft & { id: string; sectionIds: string[]; addedAt: string; /** Null until someone cooks it. */ lastMade: string | null };
 
 export type Kitchen = { id: string; name: string; sections: Section[]; recipes: Recipe[] };
-export type Person = { id: string; name: string; email: string };
-export type Snapshot = { person: Person | null; kitchen: Kitchen | null };
+export type Person = { id: string; name: string; email: string; /** Like a recipe's photo: a picture just picked, or a link to the saved one. */ photo: string | null };
+/** `kitchen` is the one this person cooks in. `visiting` are the friends' kitchens where they are a guest. */
+export type Snapshot = { person: Person | null; kitchen: Kitchen | null; visiting: Kitchen[] };
 
-export type Problem = 'wrong-login' | 'email-taken' | 'provider-unfinished' | 'link-expired' | 'section-exists' | 'offline' | 'unknown';
+/** A Cook adds and edits. A Guest sees everything and changes nothing. */
+export type Role = 'cook' | 'guest';
+export type Member = { id: string; name: string; role: Role };
+export type Invite = { kitchen: string; from: string; role: Role };
+
+export type Problem = 'wrong-login' | 'email-taken' | 'provider-unfinished' | 'link-expired' | 'section-exists' | 'invite-over' | 'already-in' | 'has-kitchen' | 'offline' | 'unknown';
 export class AppError extends Error {
   constructor(readonly problem: Problem) { super(problem); }
 }
@@ -45,6 +54,7 @@ export interface Backend {
   /** Turns the code in a reset link into a signed-in session, so a new password can be set. */
   openResetLink(code: string): Promise<void>;
   setPassword(password: string): Promise<void>;
+  changeMe(me: Pick<Person, 'name' | 'photo'>): Promise<void>;
   signOut(): Promise<void>;
   deleteAccount(): Promise<void>;
   createKitchen(name: string): Promise<void>;
@@ -57,4 +67,17 @@ export interface Backend {
   changeRecipe(recipeId: string, recipe: RecipeDraft): Promise<void>;
   setRecipeSections(recipeId: string, sectionIds: string[]): Promise<void>;
   removeRecipe(recipeId: string): Promise<void>;
+  /** Records that it was cooked just now, and returns that record's id. */
+  cookedIt(recipeId: string): Promise<string>;
+  shareCooked(cookedId: string): Promise<void>;
+  undoCooked(cookedId: string): Promise<void>;
+  /** Everyone in a kitchen. Only its cooks can ask. */
+  people(kitchenId: string): Promise<Member[]>;
+  /** Returns a code that lets one person in within 7 days. */
+  makeInvite(kitchenId: string, role: Role): Promise<string>;
+  lookAtInvite(code: string): Promise<Invite>;
+  /** Returns the id of the kitchen just joined. */
+  acceptInvite(code: string): Promise<string>;
+  /** Takes a guest out of a kitchen. A guest can also leave with their own id. */
+  removeGuest(kitchenId: string, personId: string): Promise<void>;
 }

@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "RecipiTab",
+    "name": "Apron Pocket",
     "slug": "folder-kitchen",
     "scheme": "folderkitchen",
     "version": "0.1.0",
@@ -20,6 +20,11 @@
       "expo-web-browser",
       "expo-status-bar",
       "expo-apple-authentication",
+      ["expo-image-picker", {
+        "cameraPermission": "Used to take photos of your dishes and recipe cards.",
+        "photosPermission": "Used to add photos you pick to your recipes.",
+        "microphonePermission": false
+      }],
       ["expo-splash-screen", { "image": "./assets/splash.png", "imageWidth": 230, "backgroundColor": "#638262" }]
     ]
   }

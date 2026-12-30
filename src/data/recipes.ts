@@ -45,12 +45,12 @@ export function amountText({ amount, measure }: Ingredient): string {
 export type RecipeForm = {
   name: string; total: string; prep: string; serves: string;
   stove: boolean; oven: boolean; pots: string; ovenF: string;
-  ingredients: Ingredient[]; steps: string[];
+  ingredients: Ingredient[]; steps: string[]; photo: string | null;
 };
 export const emptyIngredient = (): Ingredient => ({ name: '', amount: '', measure: 'cup' });
 export const emptyForm = (): RecipeForm => ({
   name: '', total: '', prep: '', serves: '', stove: false, oven: false, pots: '', ovenF: '',
-  ingredients: [emptyIngredient(), emptyIngredient(), emptyIngredient()], steps: ['', ''],
+  ingredients: [emptyIngredient(), emptyIngredient(), emptyIngredient()], steps: ['', ''], photo: null,
 });
 
 const shown = (n: number | null) => (n === null ? '' : String(n));
@@ -62,6 +62,7 @@ export function toForm(r: RecipeDraft): RecipeForm {
     stove: r.stove, oven: r.oven, pots: r.pots, ovenF: shown(r.ovenF),
     ingredients: r.ingredients.length ? r.ingredients.map((i) => ({ ...i })) : [emptyIngredient()],
     steps: r.steps.length ? [...r.steps] : [''],
+    photo: r.photo,
   };
 }
 
@@ -73,7 +74,7 @@ export function fromForm(f: RecipeForm, credit: RecipeDraft['credit']): RecipeDr
     pots: f.stove ? tidy(f.pots) : '', ovenF: f.oven ? counted(f.ovenF) : null,
     ingredients: f.ingredients.map((i) => ({ ...i, name: tidy(i.name), amount: tidy(i.amount) })).filter((i) => i.name),
     steps: f.steps.map((s) => s.trim()).filter(Boolean),
-    credit,
+    credit, photo: f.photo,
   };
 }
 
@@ -84,11 +85,14 @@ export const isEmptyForm = (f: RecipeForm) => JSON.stringify(fromForm(f, null)) 
 
 export const countOf = (n: number, word = 'recipe') => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-export function addedText(addedAt: string, now = new Date()): string {
-  const day = new Date(addedAt);
-  if (day.toDateString() === now.toDateString()) return 'Added today';
+function dayText(date: string, now: Date): string {
+  const day = new Date(date);
+  if (day.toDateString() === now.toDateString()) return 'today';
   const sameYear = day.getFullYear() === now.getFullYear();
-  return `Added ${day.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: sameYear ? undefined : 'numeric' })}`;
+  return day.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: sameYear ? undefined : 'numeric' });
 }
+/** The line under a recipe's title. */
+export const madeText = (r: Pick<Recipe, 'addedAt' | 'lastMade'>, now = new Date()) =>
+  (r.lastMade ? `Last made ${dayText(r.lastMade, now)}` : `Added ${dayText(r.addedAt, now)}`);
 
 export const heatOf = (r: Pick<Recipe, 'stove' | 'oven'>) => (r.stove && r.oven ? 'Both' : r.stove ? 'Stove' : r.oven ? 'Oven' : 'None');
