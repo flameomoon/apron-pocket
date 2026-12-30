@@ -5,7 +5,7 @@ import { color } from '../../src/theme';
 import { useReduceMotion } from '../../src/ui/motion';
 import { NavBar } from '../../src/ui/nav';
 
-/** "Our recipes" and "Friends' kitchens", side by side. Switching slides between them while the bar stays still. */
+/** "Our recipes" and "Kitchens", side by side. Switching slides between them while the bar stays still. */
 export default function Home() {
   const { kitchen } = useSession();
   const still = useReduceMotion();

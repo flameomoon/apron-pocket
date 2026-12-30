@@ -27,7 +27,7 @@ export function NavBar({ at, into }: { at: 'kitchen' | 'friends'; /** The sectio
       <Pressable accessibilityRole="button" accessibilityLabel="Add a dish" onPress={() => (kitchen ? router.push({ pathname: '/add', params: { into } }) : router.push('/name-kitchen'))} style={styles.plus}>
         <Icon name="plus" size={42} thickness={4} square tint={color.paper} />
       </Pressable>
-      {tab('friends', 'Friends’ kitchens', 'friends')}
+      {tab('friends', 'Kitchens', 'friends')}
     </View>
   );
 }

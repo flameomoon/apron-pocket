@@ -18,12 +18,12 @@ export default function Friends() {
       <ScrollView contentContainerStyle={{ paddingBottom: NAV_SPACE }} bounces={false}>
         <View style={{ backgroundColor: color.sage, paddingTop: Math.max(inset.top, 20) + 14 }}>
           <View style={styles.top}>
-            <Title size={27} tint={color.paper} style={{ flexShrink: 1 }}>Friends’ kitchens</Title>
+            <Title size={27} tint={color.paper} style={{ flexShrink: 1 }}>Kitchens</Title>
             {/* Settings normally open from your own kitchen. */}
             {!kitchen && <RoundButton icon="person" label="You and settings" fill={color.cream} onPress={() => router.push('/settings')} />}
           </View>
-          {some ? <View style={{ height: 22 }} /> : <View style={{ alignItems: 'center', paddingVertical: 30 }}><Logo size={170} /></View>}
-          <FolderLabel>{some ? 'Kitchens' : 'What’s cooking'}</FolderLabel>
+          {some ? <Text size={19} weight="bold" tint={color.paper} style={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: 22 }}>Keep tabs on other cooks.</Text> : <View style={{ alignItems: 'center', paddingVertical: 30 }}><Logo size={170} /></View>}
+          <FolderLabel>{some ? 'Friends' : 'What’s cooking'}</FolderLabel>
         </View>
         <View style={styles.body}>
           {some ? visiting.map((k) => (
