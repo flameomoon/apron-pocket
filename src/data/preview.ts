@@ -32,9 +32,11 @@ function upToDate(saved: Saved | Before): Saved {
 /**
  * Stands in for the server until one is connected. Everything stays on this device.
  * Passwords are never stored or checked, so any password opens an account made here.
+ * No email is sent either. With `asksForCode`, a new account waits for a code as the real one does, and any code will do.
  * Invites work between accounts made on the same device.
  */
-export function previewBackend(store: Store): Backend {
+export function previewBackend(store: Store, asksForCode = false): Backend {
+  let waiting: { name: string; email: string } | null = null;
   const read = async (): Promise<Saved> => {
     const raw = await store.getItem(KEY);
     if (!raw) return { people: [], kitchens: [], members: [], invites: [], cooked: [], current: null };
@@ -99,6 +101,7 @@ export function previewBackend(store: Store): Backend {
     },
     async signUp(name, email) {
       if (find(await read(), email)) throw new AppError('email-taken');
+      if (asksForCode) { waiting = { name, email }; return 'confirm-email'; }
       await open(name, email);
       return 'done';
     },
@@ -110,8 +113,12 @@ export function previewBackend(store: Store): Backend {
       await open('Preview cook', `${provider}@preview.example`);
       return 'done';
     },
-    async sendReset() {},
-    async openResetLink() {},
+    async sendCode() {},
+    async enterCode(email, _code, why) {
+      if (why === 'confirm' && waiting) await open(waiting.name, waiting.email);
+      else if (find(await read(), email)) await open('', email);
+      waiting = null;
+    },
     async setPassword() {},
     changeMe: (me) => change((a) => { Object.assign(a.people.find((p) => p.id === a.current)!, { name: tidy(me.name), photo: me.photo }); }),
     async signOut() {

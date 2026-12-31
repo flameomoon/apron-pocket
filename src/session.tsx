@@ -5,7 +5,7 @@ import { previewBackend } from './data/preview';
 import { supabaseBackend } from './data/supabase';
 import { AppError, type Backend, type Problem, type Snapshot } from './data/types';
 
-const backend: Backend = SUPABASE_URL && SUPABASE_KEY ? supabaseBackend(SUPABASE_URL, SUPABASE_KEY) : previewBackend(AsyncStorage);
+const backend: Backend = SUPABASE_URL && SUPABASE_KEY ? supabaseBackend(SUPABASE_URL, SUPABASE_KEY) : previewBackend(AsyncStorage, true);
 
 type Session = Snapshot & {
   backend: Backend;

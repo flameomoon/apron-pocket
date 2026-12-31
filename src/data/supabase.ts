@@ -8,6 +8,11 @@ import { LATER } from '../config';
 import { tidy } from './sections';
 import { AppError, type Backend, type Credit, type Decision, type Ingredient, type Invite, type Kitchen, type Problem, type RecipeDraft, type Role, type SectionColor } from './types';
 
+const codes: Record<string, Problem | undefined> = {
+  otp_expired: 'wrong-code', email_not_confirmed: 'confirm-first', over_email_send_rate_limit: 'slow-down', over_request_rate_limit: 'slow-down',
+  email_address_invalid: 'bad-email', email_address_not_authorized: 'bad-email', weak_password: 'weak-password', same_password: 'same-password',
+};
+
 function fail(error: AuthError | PostgrestError, otherwise: Problem = 'unknown'): never {
   const status = 'status' in error ? error.status : undefined;
   if (error.name === 'AuthRetryableFetchError' || status === 0 || /network request failed|failed to fetch/i.test(error.message)) {
@@ -15,6 +20,8 @@ function fail(error: AuthError | PostgrestError, otherwise: Problem = 'unknown')
   }
   if (error.code === 'invalid_credentials') throw new AppError('wrong-login');
   if (error.code === 'user_already_exists' || error.code === 'email_exists') throw new AppError('email-taken');
+  const known = codes[error.code ?? ''];
+  if (known) throw new AppError(known);
   const invite = ({ IN001: 'invite-over', IN002: 'already-in', IN003: 'has-kitchen' } as const)[error.code ?? ''];
   throw new AppError(invite ?? otherwise);
 }
@@ -114,10 +121,7 @@ export function supabaseBackend(url: string, key: string): Backend {
     },
 
     async signUp(name, email, password) {
-      const { data, error } = await db.auth.signUp({
-        email: tidy(email), password,
-        options: { data: { name: tidy(name) }, emailRedirectTo: Linking.createURL('/log-in') },
-      });
+      const { data, error } = await db.auth.signUp({ email: tidy(email), password, options: { data: { name: tidy(name) } } });
       if (error) fail(error);
       // Supabase answers with an empty identity list when the email already has an account.
       if (data.user && data.user.identities?.length === 0) throw new AppError('email-taken');
@@ -162,11 +166,11 @@ export function supabaseBackend(url: string, key: string): Backend {
       return 'done';
     },
 
-    async sendReset(email) {
-      check(await db.auth.resetPasswordForEmail(tidy(email), { redirectTo: Linking.createURL('/new-password') }));
+    async sendCode(email, why) {
+      check(why === 'reset' ? await db.auth.resetPasswordForEmail(tidy(email)) : await db.auth.resend({ type: 'signup', email: tidy(email) }));
     },
-    async openResetLink(code) {
-      check(await db.auth.exchangeCodeForSession(code), 'link-expired');
+    async enterCode(email, code, why) {
+      check(await db.auth.verifyOtp({ email: tidy(email), token: code, type: why === 'reset' ? 'recovery' : 'email' }));
     },
     async setPassword(password) {
       check(await db.auth.updateUser({ password }));

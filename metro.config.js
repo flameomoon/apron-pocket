@@ -9,6 +9,5 @@ config.resolver.blockList = [
   // Taken out until the app can read a TikTok's recipe. It only used the link for credit.
   /\/app\/tiktok\.tsx$/,
   has.LATER ? [] : /\/app\/(\(home\)\/friends|visit|add|bring-in)\.tsx$/,
-  has.EMAIL_SIGN_IN ? [] : /\/app\/(create-account|forgot-password|check-email|new-password)\.tsx$/,
 ].flat();
 module.exports = config;

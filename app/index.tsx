@@ -1,6 +1,6 @@
 import { router, useIsFocused } from 'expo-router';
 import { useEffect } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { APP_NAME, TAGLINE } from '../src/config';
@@ -8,6 +8,11 @@ import { problemOf, useSession, useTask } from '../src/session';
 import { color } from '../src/theme';
 import { Icon, Logo } from '../src/ui/art';
 import { Button, Screen, Text, Title } from '../src/ui/kit';
+
+/** Long enough to read the tagline. */
+const SPLASH = 1800;
+// Shown once each time the app opens. Someone who signs out goes straight on.
+let shown = false;
 
 export default function Splash() {
   const { person, kitchen, visiting, loadProblem, refresh } = useSession();
@@ -17,12 +22,12 @@ export default function Splash() {
 
   // Signing in or out drops people back here. The screens they may open change in the same moment,
   // so moving on waits one tick for those screens to exist.
-  const next = loadProblem || !person ? null : kitchen ? '/kitchen' : visiting.length ? '/friends' : '/name-kitchen';
+  const next = loadProblem ? null : !person ? '/sign-up' : kitchen ? '/kitchen' : visiting.length ? '/friends' : '/name-kitchen';
   useEffect(() => {
     if (!focused || !next) return;
-    const timer = setTimeout(() => router.replace(next));
+    const timer = setTimeout(() => { shown = true; router.replace(next); }, person || shown ? 0 : SPLASH);
     return () => clearTimeout(timer);
-  }, [focused, next]);
+  }, [focused, next, person]);
 
   if (loadProblem) {
     return (
@@ -36,10 +41,10 @@ export default function Splash() {
       </Screen>
     );
   }
-  if (next) return <View style={styles.fill} />;
+  if (person || shown) return <View style={styles.fill} />;
 
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${APP_NAME}. ${TAGLINE}`} accessibilityHint="Starts sign up" onPress={() => router.push('/sign-up')} style={styles.fill}>
+    <View accessible accessibilityLabel={`${APP_NAME}. ${TAGLINE}`} style={styles.fill}>
       <View style={styles.middle}>
         <Logo size={230} />
         <Title size={50} tint={color.paper} maxFontSizeMultiplier={1.2} style={styles.name}>{APP_NAME.replace(' ', '\n')}</Title>
@@ -52,7 +57,7 @@ export default function Splash() {
         </View>
         <Title size={23} style={styles.tagline}>{TAGLINE}</Title>
       </View>
-    </Pressable>
+    </View>
   );
 }
 

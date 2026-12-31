@@ -1,6 +1,6 @@
 /**
  * Takes what a build doesn't offer out of the app itself, not just off the screen: Apple doesn't allow dormant features.
- * Each use of LATER and EMAIL_SIGN_IN from src/config.ts becomes true or false, the side that can't run is dropped, and so are imports only it used.
+ * Each use of LATER from src/config.ts becomes true or false, the side that can't run is dropped, and so are imports only it used.
  * The code stays in this repository. See LATER in src/config.ts.
  */
 module.exports = ({ types: t }, has) => {

@@ -23,6 +23,13 @@ describe('getting in', () => {
     await app.signUp('Alex', 'alex@example.com', 'my-secret-words');
     expect([...saved.values()].join()).not.toContain('my-secret-words');
   });
+  it('waits for the emailed code before opening a new account', async () => {
+    app = previewBackend({ getItem: async (k) => saved.get(k) ?? null, setItem: async (k, v) => void saved.set(k, v) }, true);
+    expect(await app.signUp('Alex', 'alex@example.com', 'long enough')).toBe('confirm-email');
+    expect((await app.load()).person).toBeNull();
+    await app.enterCode('alex@example.com', '123456', 'confirm');
+    expect((await app.load()).person?.name).toBe('Alex');
+  });
   it('says so when an email is taken or unknown', async () => {
     await app.signUp('Alex', 'alex@example.com', 'long enough');
     await expect(app.signUp('Al', 'ALEX@example.com', 'long enough')).rejects.toMatchObject({ problem: 'email-taken' });

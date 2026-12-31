@@ -6,7 +6,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { EMAIL_SIGN_IN, LATER } from '../src/config';
+import { LATER } from '../src/config';
 import { SessionProvider, useSession } from '../src/session';
 import { color } from '../src/theme';
 import { NO_SWIPE } from '../src/ui/swipe';
@@ -32,18 +32,14 @@ function Screens() {
       <StatusBar style="light" />
       <Stack screenOptions={({ route }) => ({ headerShown: false, contentStyle: { backgroundColor: color.cream }, gestureEnabled: !NO_SWIPE.includes(route.name) })}>
         <Stack.Screen name="index" options={{ animation: 'fade' }} />
-        {EMAIL_SIGN_IN && <Stack.Screen name="new-password" />}
+        <Stack.Screen name="new-password" />
         <Stack.Protected guard={!person}>
-          <Stack.Screen name="sign-up" />
+          <Stack.Screen name="sign-up" options={{ animation: 'fade' }} />
           <Stack.Screen name="log-in" />
+          <Stack.Screen name="create-account" />
+          <Stack.Screen name="forgot-password" />
+          <Stack.Screen name="check-email" />
         </Stack.Protected>
-        {EMAIL_SIGN_IN && (
-          <Stack.Protected guard={!person}>
-            <Stack.Screen name="create-account" />
-            <Stack.Screen name="forgot-password" />
-            <Stack.Screen name="check-email" />
-          </Stack.Protected>
-        )}
         <Stack.Protected guard={!!person}>
           <Stack.Screen name="name-kitchen" />
           <Stack.Screen name="join" />

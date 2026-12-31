@@ -44,7 +44,7 @@ export type Decision = {
   mine: number | null; theirs: number | null; kept: number | null; either: boolean; /** "Neither" can still pull two more. */ more: boolean; swapped: boolean;
 };
 
-export type Problem = 'wrong-login' | 'email-taken' | 'provider-unfinished' | 'link-expired' | 'section-exists' | 'invite-over' | 'already-in' | 'has-kitchen' | 'offline' | 'unknown';
+export type Problem = 'wrong-login' | 'email-taken' | 'provider-unfinished' | 'wrong-code' | 'confirm-first' | 'slow-down' | 'bad-email' | 'weak-password' | 'same-password' | 'section-exists' | 'invite-over' | 'already-in' | 'has-kitchen' | 'offline' | 'unknown';
 export class AppError extends Error {
   constructor(readonly problem: Problem) { super(problem); }
 }
@@ -53,15 +53,18 @@ export type Provider = 'apple' | 'google';
 /** 'cancelled' means the person closed the sheet themselves, which is not an error. */
 export type ProviderResult = 'done' | 'cancelled';
 
+export type CodeFor = 'confirm' | 'reset';
+
 export interface Backend {
   readonly isPreview: boolean;
   load(): Promise<Snapshot>;
   signUp(name: string, email: string, password: string): Promise<'done' | 'confirm-email'>;
   logIn(email: string, password: string): Promise<void>;
   continueWith(provider: Provider): Promise<ProviderResult>;
-  sendReset(email: string): Promise<void>;
-  /** Turns the code in a reset link into a signed-in session, so a new password can be set. */
-  openResetLink(code: string): Promise<void>;
+  /** Emails a new code, to confirm a new account or to reset a password. */
+  sendCode(email: string, why: CodeFor): Promise<void>;
+  /** The right code signs them in. After a reset they still pick a new password. */
+  enterCode(email: string, code: string, why: CodeFor): Promise<void>;
   setPassword(password: string): Promise<void>;
   changeMe(me: Pick<Person, 'name' | 'photo'>): Promise<void>;
   signOut(): Promise<void>;
