@@ -1,0 +1,18 @@
+:root { --sage: #49674b; --cream: #f6e9d7; --paper: #fffaf1; --forest: #204736; --line: #e3d3bc; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--cream); color: var(--forest); font: 500 18px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+header { background: var(--sage); color: var(--paper); padding: 32px 20px 0; }
+header > div, main, footer { max-width: 680px; margin: 0 auto; }
+header a { color: inherit; text-decoration: none; font-weight: 800; display: inline-flex; align-items: center; gap: 12px; min-height: 44px; }
+header img { width: 44px; height: 44px; border-radius: 10px; }
+h1 { font-size: 34px; line-height: 1.2; margin: 20px 0 28px; }
+.tab { display: inline-block; background: var(--cream); color: var(--forest); font-weight: 800; padding: 10px 22px; border-radius: 18px 18px 0 0; }
+main { padding: 28px 20px 12px; }
+h2 { font-size: 23px; line-height: 1.3; margin: 36px 0 8px; }
+p, ul { margin: 0 0 14px; }
+ul { padding-left: 24px; }
+li { margin-bottom: 8px; }
+main a, footer a { color: var(--forest); font-weight: 700; text-underline-offset: 3px; }
+a:focus-visible { outline: 3px solid #f2a968; outline-offset: 3px; }
+footer { padding: 20px; border-top: 1px solid var(--line); }
+footer a { display: inline-block; padding: 10px 18px 10px 0; }
