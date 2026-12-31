@@ -1,7 +1,7 @@
 import { transformSync } from '@babel/core';
 import { expect, it } from 'vitest';
 
-const build = (code: string, later: boolean) => transformSync(code, { babelrc: false, configFile: false, filename: 'x.js', plugins: [['./tools/leave-out-later.js', { LATER: later, EMAIL_SIGN_IN: true }]] })!.code!;
+const build = (code: string, later: boolean) => transformSync(code, { babelrc: false, configFile: false, filename: 'x.js', plugins: [['./tools/leave-out-later.js', { LATER: later }]] })!.code!;
 const code = `import { A } from './a';
 import { B, C } from './b';
 import './effect';

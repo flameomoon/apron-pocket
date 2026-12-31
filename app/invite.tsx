@@ -28,7 +28,7 @@ export default function InviteSomeone() {
         <Title>Here’s their code.</Title>
         <Card style={styles.code}><Title size={29} accessibilityRole="text" accessibilityLabel={code.split('').join(' ')} selectable adjustsFontSizeToFit numberOfLines={1}>{showCode(code)}</Title></Card>
         <Text size={18}>They open the app, tap “I have an invite” and enter it. It lets one person in, and lasts {INVITE_DAYS} days.</Text>
-        {backend.isPreview && <Notice>This is a preview, so the code only works on this phone. To try it, sign out, make a second account{LATER ? '' : ' with a test email'} and enter the code there.</Notice>}
+        {backend.isPreview && <Notice>This is a preview, so the code only works on this phone. To try it, sign out, make a second account{LATER ? '' : ' with another email'} and enter the code there.</Notice>}
       </Screen>
     );
   }
