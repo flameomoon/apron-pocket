@@ -1,6 +1,6 @@
-import { createContext, useContext, useMemo, useRef, useState, type ComponentRef, type ReactElement, type ReactNode, type Ref } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactElement, type ReactNode, type Ref } from 'react';
 import {
-  Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text as RNText, TextInput, View,
+  Image, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text as RNText, TextInput, View,
   type LayoutChangeEvent, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
 } from 'react-native';
 import { router } from 'expo-router';
@@ -75,37 +75,43 @@ function Seam({ w, h }: { w: number; h: number }) {
 }
 
 /** Scrolls the page so the box being typed in stays clear of the keyboard. iPhones only do this by themselves for one-line boxes. */
-const KeepInView = createContext<(box: ComponentRef<typeof View> | null) => void>(() => {});
+type Box = ComponentRef<typeof View> | null;
+const KeepInView = createContext<{ keep(box: Box): void; letGo(box: Box): void }>({ keep() {}, letGo() {} });
 const ROOM = 20;
 
-function useKeepInView() {
+function useKeepInView(top: number) {
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const content = useRef<ComponentRef<typeof View>>(null);
   const at = useRef({ y: 0, height: 0 });
-  const box = useRef<ComponentRef<typeof View> | null>(null);
-  return useMemo(() => {
-    const show = () => box.current && content.current && box.current.measureLayout(content.current, (_x, top, _w, h) => {
+  const box = useRef<Box>(null);
+  const view = useMemo(() => {
+    const show = () => box.current && content.current && box.current.measureLayout(content.current, (_x, start, _w, h) => {
       const { y, height } = at.current;
-      const bottom = top + h + ROOM;
+      const bottom = start + h + ROOM;
       if (bottom > y + height) scroller.current?.scrollTo({ y: bottom - height, animated: true });
       // A box taller than the space left keeps its last line in view.
-      else if (top - ROOM < y && h + 2 * ROOM <= height) scroller.current?.scrollTo({ y: Math.max(0, top - ROOM), animated: true });
+      else if (start - top - ROOM < y && h + top + 2 * ROOM <= height) scroller.current?.scrollTo({ y: Math.max(0, start - top - ROOM), animated: true });
     });
     return {
-      keep: (next: ComponentRef<typeof View> | null) => { box.current = next; if (next) requestAnimationFrame(show); },
+      show,
+      typing: {
+        keep: (next: Box) => { box.current = next; requestAnimationFrame(show); },
+        // The next box can take over before the last one lets go.
+        letGo: (old: Box) => { if (box.current === old) box.current = null; },
+      },
       props: {
         ref: scroller, innerViewRef: content, scrollEventThrottle: 16,
         onScroll: (e: { nativeEvent: { contentOffset: { y: number } } }) => { at.current.y = e.nativeEvent.contentOffset.y; },
-        // The keyboard coming up makes the page shorter.
-        onLayout: (e: LayoutChangeEvent) => {
-          const { height } = e.nativeEvent.layout;
-          const shorter = height < at.current.height;
-          at.current.height = height;
-          if (shorter) requestAnimationFrame(show);
-        },
+        onLayout: (e: LayoutChangeEvent) => { at.current.height = e.nativeEvent.layout.height; },
       },
     };
-  }, []);
+  }, [top]);
+  // The page shrinks as the keyboard slides up, and a scroll before that ends stops short. The second one is for a keyboard that changes height, such as for a password.
+  useEffect(() => {
+    const listening = (['keyboardDidShow', 'keyboardDidChangeFrame'] as const).map((moved) => Keyboard.addListener(moved, () => requestAnimationFrame(view.show)));
+    return () => listening.forEach((one) => one.remove());
+  }, [view]);
+  return view;
 }
 
 /** Green header, cream page, buttons at the bottom. Everything scrolls, so nothing is cut off at large text sizes. */
@@ -114,9 +120,9 @@ export function Screen({ title, back, tab, header, hero, children, footer }: {
 }) {
   const inset = useSafeAreaInsets();
   const [tabs, setTabs] = useState({ w: 0, y: 0 });
-  const inView = useKeepInView();
+  const inView = useKeepInView(inset.top);
   return (
-    <KeepInView value={inView.keep}>
+    <KeepInView value={inView.typing}>
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.fill}>
       <ScrollView {...inView.props} style={styles.fill} contentContainerStyle={styles.grow} keyboardShouldPersistTaps="handled" bounces={false}>
         {hero}
@@ -141,15 +147,17 @@ export function Screen({ title, back, tab, header, hero, children, footer }: {
 
 export function Field({ label, plain, right, style, ...props }: TextInputProps & { label: string; plain?: boolean; right?: ReactNode }) {
   const [focused, setFocused] = useState(false);
+  const { keep, letGo } = useContext(KeepInView);
+  const whole = useRef<ComponentRef<typeof View>>(null);
   return (
-    <View>
+    <View ref={whole}>
       {!plain && <View style={styles.fieldTab}><Text weight="heavy" importantForAccessibility="no" aria-hidden>{label}</Text></View>}
       <View style={[styles.fieldBox, plain && { borderTopLeftRadius: 16 }, focused && styles.fieldFocused]}>
         <TextInput
           accessibilityLabel={label} placeholderTextColor={color.deepSage} selectionColor={color.deepSage}
           {...props}
-          onFocus={(e) => { setFocused(true); props.onFocus?.(e); }}
-          onBlur={(e) => { setFocused(false); props.onBlur?.(e); }}
+          onFocus={(e) => { setFocused(true); keep(whole.current); props.onFocus?.(e); }}
+          onBlur={(e) => { setFocused(false); letGo(whole.current); props.onBlur?.(e); }}
           style={[styles.input, style]}
         />
         {right}
@@ -161,7 +169,7 @@ export function Field({ label, plain, right, style, ...props }: TextInputProps &
 /** The rounder box with its label above, used only on the recipe forms. */
 export function PlainField({ label, on = 'page', center, unit, hideLabel, style, ...props }: TextInputProps & { ref?: Ref<ComponentRef<typeof TextInput>>; label: string; on?: 'green' | 'page'; center?: boolean; unit?: string; hideLabel?: boolean }) {
   const [focused, setFocused] = useState(false);
-  const keep = useContext(KeepInView);
+  const { keep, letGo } = useContext(KeepInView);
   const whole = useRef<ComponentRef<typeof View>>(null);
   return (
     <View ref={whole} style={style as StyleProp<ViewStyle>}>
@@ -171,7 +179,7 @@ export function PlainField({ label, on = 'page', center, unit, hideLabel, style,
           accessibilityLabel={label} placeholderTextColor={color.deepSage} selectionColor={color.deepSage}
           {...props}
           onFocus={(e) => { setFocused(true); keep(whole.current); props.onFocus?.(e); }}
-          onBlur={(e) => { setFocused(false); props.onBlur?.(e); }}
+          onBlur={(e) => { setFocused(false); letGo(whole.current); props.onBlur?.(e); }}
           onContentSizeChange={props.multiline && focused ? () => keep(whole.current) : undefined}
           style={[styles.plainInput, center && { textAlign: 'center', paddingHorizontal: 4 }, props.multiline && { minHeight: 76, textAlignVertical: 'top' }]}
         />
