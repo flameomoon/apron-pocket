@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { countOf } from '../src/data/recipes';
 import { useSession } from '../src/session';
+import { addDish } from '../src/ui/add-dish';
 import { FolderCard } from '../src/ui/art';
 import { Button, goBack, Screen, TextLink } from '../src/ui/kit';
 
@@ -14,7 +15,7 @@ export default function Sections() {
   return (
     <Screen
       title="Our sections" back={() => goBack('/kitchen')} tab={kitchen.name}
-      footer={<Button label={kitchen.recipes.length ? 'Add a dish' : 'Add your first dish'} onPress={() => router.push('/add')} />}
+      footer={<Button label={kitchen.recipes.length ? 'Add a dish' : 'Add your first dish'} onPress={() => addDish()} />}
     >
       {kitchen.sections.length > 0 && <View style={{ alignSelf: 'flex-end' }}><TextLink label="Edit sections" onPress={() => router.push('/edit-kitchen')} /></View>}
       <View style={styles.grid}>

@@ -21,15 +21,15 @@ export function KitchenPeople() {
   const cooks = people.filter((p) => p.role === 'cook');
   const said = [`${people.length === 1 ? 'Only you' : `${people.length} people`} can see this kitchen`, people.length > cooks.length && `${countOf(cooks.length, 'cook')} can change it`].filter(Boolean).join('. ');
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={said} accessibilityHint="Shows who’s in it" hitSlop={6} onPress={() => router.push('/who')} style={({ pressed }) => [styles.pill, pressed && { opacity: 0.8 }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={said} accessibilityHint="Shows who’s in it" onPress={() => router.push('/who')} style={({ pressed }) => [styles.people, pressed && { opacity: 0.8 }]}>
       <View style={{ flexDirection: 'row' }}>
-        {[...cooks, ...people.filter((p) => p.role !== 'cook')].slice(0, SHOWN).map((p) => <Icon key={p.id} name={p.role === 'cook' ? 'chef' : 'person'} size={26} />)}
+        {[...cooks, ...people.filter((p) => p.role !== 'cook')].slice(0, SHOWN).map((p) => <Icon key={p.id} name={p.role === 'cook' ? 'chef' : 'person'} size={26} tint={color.cream} />)}
       </View>
-      <Text weight="heavy" maxFontSizeMultiplier={1.6}>{people.length}</Text>
+      <Text size={19} weight="heavy" tint={color.cream} maxFontSizeMultiplier={1.6}>{people.length}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  pill: { minHeight: 38, paddingHorizontal: 11, borderRadius: 19, backgroundColor: color.cream, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  people: { minWidth: 44, minHeight: 44, justifyContent: 'flex-end', flexDirection: 'row', alignItems: 'center', gap: 5 },
 });
