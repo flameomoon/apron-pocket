@@ -11,7 +11,7 @@ npm install
 npm run web
 ```
 
-With no server connected, the app runs in preview mode. Everything stays on your device, and passwords aren't stored or checked. To connect a server, copy `.env.example` to `.env.local` and fill it in. Never commit that file, because this repository is public.
+With no server connected, the app runs in preview mode. Everything stays on your device, and passwords aren't stored or checked. To connect a server, copy `.env.example` to `.env.local` and fill it in. Never commit that file, because this repository is public. A release build for iPhone stops with an error until both values are filled in, so a preview version can't reach the App Store.
 
 Version 1 leaves out what isn't finished yet, such as the Kitchens tab and reading recipes from photos. `tools/leave-out-later.js` takes that code out of each build. To see all of it, set `EXPO_PUBLIC_SHOW_LATER=1` in `.env.local` and restart with `npx expo start --clear`.
 
