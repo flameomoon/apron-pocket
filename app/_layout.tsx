@@ -71,9 +71,9 @@ function Screens() {
           <Stack.Screen name="edit-kitchen" />
           <Stack.Screen name="sections" />
           <Stack.Screen name="new-section" />
-          <Stack.Screen name="add" options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
+          {LATER && <Stack.Screen name="add" options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />}
           <Stack.Screen name="write" />
-          <Stack.Screen name={LATER ? 'bring-in' : 'tiktok'} />
+          {LATER && <Stack.Screen name="bring-in" />}
           <Stack.Screen name="tabbed" />
           <Stack.Screen name="cooked" />
           <Stack.Screen name="search" options={{ animation: 'fade' }} />

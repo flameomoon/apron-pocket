@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,6 +5,7 @@ import { LATER } from '../src/config';
 import { search } from '../src/data/search';
 import { useSession } from '../src/session';
 import { color, font } from '../src/theme';
+import { addDish } from '../src/ui/add-dish';
 import { Button, FolderLabel, goBack, RoundButton, Text, Title } from '../src/ui/kit';
 import { RecipeRow } from '../src/ui/recipe-row';
 import { TwoTabs } from '../src/ui/section-strip';
@@ -38,7 +38,7 @@ export default function Search() {
           <View accessibilityLiveRegion="polite" style={styles.none}>
             <Title>{noFriends ? 'No other kitchens yet.' : 'Nothing here yet.'}</Title>
             <Text size={18}>{noFriends ? 'Once a friend invites you to theirs, you can search it here.' : tab === 'friends' ? 'Try another word.' : typed.trim() ? 'Try another word, or add the dish yourself.' : 'Add a dish and you can find it here.'}</Text>
-            {tab === 'ours' && <Button label="Add a dish" onPress={() => router.push('/add')} />}
+            {tab === 'ours' && <Button label="Add a dish" onPress={() => addDish()} />}
           </View>
         }
       />

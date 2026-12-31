@@ -33,10 +33,10 @@ export function TextLink({ label, onPress }: { label: string; onPress(): void })
   );
 }
 
-export function RoundButton({ icon, label, onPress, tint = color.forest, fill = 'transparent', disabled }: { icon: IconName; label: string; onPress(): void; tint?: string; fill?: string; disabled?: boolean }) {
+export function RoundButton({ icon, label, onPress, tint = color.forest, fill = 'transparent', size, disabled }: { icon: IconName; label: string; onPress(): void; tint?: string; fill?: string; size?: number; disabled?: boolean }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.round, { backgroundColor: fill, opacity: disabled ? 0.35 : pressed ? 0.7 : 1 }]}>
-      <Icon name={icon} tint={tint} />
+      <Icon name={icon} tint={tint} size={size} />
     </Pressable>
   );
 }

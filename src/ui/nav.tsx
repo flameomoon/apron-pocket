@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LATER } from '../config';
 import { useSession } from '../session';
 import { color } from '../theme';
+import { addDish } from './add-dish';
 import { Icon } from './art';
 import { Text } from './kit';
 
@@ -23,7 +24,7 @@ export function NavBar({ at, into }: { at: 'kitchen' | 'friends'; /** The sectio
     </Pressable>
   );
   const plus = (
-    <Pressable accessibilityRole="button" accessibilityLabel="Add a dish" onPress={() => (kitchen ? router.push({ pathname: '/add', params: { into } }) : router.push('/name-kitchen'))} style={styles.plus}>
+    <Pressable accessibilityRole="button" accessibilityLabel="Add a dish" onPress={() => (kitchen ? addDish(into) : router.push('/name-kitchen'))} style={styles.plus}>
       <Icon name="plus" size={42} thickness={4} square tint={color.paper} />
     </Pressable>
   );

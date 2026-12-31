@@ -14,7 +14,7 @@ export const SUPABASE_KEY = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? 
 
 /**
  * Version 1 leaves out what isn't finished: the Kitchens tab and guests, Google and email sign-in, sharing what was
- * cooked, and reading recipes from photos, files and websites. All of it is still in this
+ * cooked, and bringing in recipes from photos, files, websites and TikTok. All of it is still in this
  * repository, but tools/leave-out-later.js keeps it out of the app. EXPO_PUBLIC_SHOW_LATER=1 brings it back.
  */
 export const LATER = process.env.EXPO_PUBLIC_SHOW_LATER === '1';

@@ -45,31 +45,27 @@ const one = (cooks: Member[]) => (cooks.length === 1 ? cooks[0]!.name : '');
 export const otherCook = (d: Decision, me: string, cooks: Member[]) =>
   cooks.find((c) => c.id === (d.startedBy === me ? d.joinedBy : d.startedBy))?.name || one(cooks) || null;
 
-/** On "Our recipes". It opens the choice, or brings someone back to one that's going on. */
-export function CantDecideCard() {
+/** Under the kitchen's name. It opens the choice, or brings someone back to one that's going on. */
+export function CantDecide() {
   const { person } = useSession();
   const { decision: d, cooks = [], seen } = useDecision(6000);
   const other = (d && otherCook(d, person!.id, cooks)) ?? 'the other cook';
-  const [title, note] = !d || (d.kept !== null && d.id === seen) ? ['Can’t decide?', 'You each tap one. Done.']
-    : d.kept !== null ? ['Dinner’s in your pocket.', 'See what it is.']
-    : d.startedBy !== person!.id && d.mine === null && !d.either ? [`${other === 'the other cook' ? 'Someone' : other} can’t decide.`, 'Help choose.']
-    : ['This or that?', d.mine === null && !d.either ? 'You haven’t chosen yet.' : `Waiting for ${other}.`];
+  const [title, full] = !d || (d.kept !== null && d.id === seen) ? ['Can’t decide?', 'Can’t decide? You each tap one. Done.']
+    : d.kept !== null ? ['See your dinner', 'Dinner’s in your pocket. See what it is.']
+    : d.startedBy !== person!.id && d.mine === null && !d.either ? [other === 'the other cook' ? 'Help choose' : `Help ${other} choose`, `${other === 'the other cook' ? 'Someone' : other} can’t decide. Help choose.`]
+    : ['This or that?', `This or that? ${d.mine === null && !d.either ? 'You haven’t chosen yet.' : `Waiting for ${other}.`}`];
   return (
     <Pressable
-      accessibilityRole="button" accessibilityLabel={`${title} ${note}`} onPress={() => router.push(title === 'Can’t decide?' ? '/decide' : '/this-or-that')}
+      accessibilityRole="button" accessibilityLabel={full} onPress={() => router.push(title === 'Can’t decide?' ? '/decide' : '/this-or-that')}
       style={({ pressed }) => [styles.invite, pressed && { opacity: 0.8 }]}
     >
-      <Svg width={58} height={58} viewBox="8 14 84 84" aria-hidden>
+      <Svg width={34} height={34} viewBox="8 14 84 84" aria-hidden>
         <Rect x={22} y={20} width={25} height={45} rx={4} fill={folder.blue.fill} transform="rotate(-7 34 40)" />
         <Rect x={52} y={22} width={25} height={45} rx={4} fill={color.orange} transform="rotate(7 64 42)" />
         <Path d="M14 48a6 6 0 0 1 6-6H42c7 0 7 9 14 9H80a6 6 0 0 1 6 6V76a9 9 0 0 1-5 8L54 95.5a9 9 0 0 1-8 0L19 84a9 9 0 0 1-5-8Z" fill={color.paper} stroke={color.forest} strokeOpacity={0.18} />
         <Path d="M19 50V75a5 5 0 0 0 3 4.5L48 91a4.5 4.5 0 0 0 4 0L78 79.5A5 5 0 0 0 81 75V58" fill="none" stroke={color.sage} strokeWidth={1.5} strokeLinecap="round" strokeDasharray="3.5 3.5" />
       </Svg>
-      <View style={{ flex: 1 }} accessibilityLiveRegion="polite">
-        <Text size={19} weight="heavy">{title}</Text>
-        <Text size={16}>{note}</Text>
-      </View>
-      <Icon name="next" size={22} />
+      <Text size={19} weight="bold" tint={color.paper} accessibilityLiveRegion="polite" style={styles.inviteWords}>{title}</Text>
     </Pressable>
   );
 }
@@ -229,7 +225,8 @@ function Slide({ cards, onPick, kitchen, s, left, top }: { cards: [Card, Card]; 
 
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: color.sage },
-  invite: { minHeight: 74, marginHorizontal: 14, marginBottom: 12, paddingVertical: 8, paddingLeft: 12, paddingRight: 16, borderRadius: 22, backgroundColor: color.peach, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  invite: { flexShrink: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  inviteWords: { flexShrink: 1, textDecorationLine: 'underline' },
   head: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14 },
   line: { flexGrow: 1, flexShrink: 1, justifyContent: 'center' },
   faces: { position: 'absolute', left: 12, top: -35, flexDirection: 'row', gap: 6 },

@@ -2,7 +2,7 @@ import { useNavigation, usePathname } from 'expo-router';
 import { useEffect } from 'react';
 
 /** The back swipe is off on these, because it would throw away something typed. */
-export const NO_SWIPE = ['bring-in', 'tiktok', 'tabbed', 'cooked', 'edit-recipe', 'delete-account'];
+export const NO_SWIPE = ['bring-in', 'tabbed', 'cooked', 'edit-recipe', 'delete-account'];
 
 /** Turns the back swipe off while something on the screen is dragged around. */
 export function useNoSwipe() {
