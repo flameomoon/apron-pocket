@@ -7,11 +7,11 @@ import { DishCircle } from './dish-photo';
 import { Text } from './kit';
 
 /** `visiting` is the friend's kitchen the dish is in, when it isn't your own. */
-export function DishCard({ recipe, tint, visiting }: { recipe: Recipe; tint?: SectionColor; visiting?: string }) {
+export function DishCard({ recipe, tint, visiting, wide }: { /** Takes the whole width, for very large text. */ wide?: boolean; recipe: Recipe; tint?: SectionColor; visiting?: string }) {
   return (
     <Pressable
       accessibilityRole="button" accessibilityLabel={[recipe.name, recipe.total && countOf(recipe.total, 'minute')].filter(Boolean).join(', ')}
-      onPress={() => router.push({ pathname: '/recipe', params: { id: recipe.id, visiting } })} style={styles.dish}
+      onPress={() => router.push({ pathname: '/recipe', params: { id: recipe.id, visiting } })} style={[styles.dish, wide && { width: '100%' }]}
     >
       <View style={styles.dishTop}>
         <DishCircle photo={recipe.photo} tint={tint} size={62} />

@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { withColors } from '../../src/data/sections';
 import { STARTER_SECTIONS } from '../../src/data/types';
@@ -21,6 +21,8 @@ export default function KitchenScreen() {
   const { person, ...session } = useSession();
   const kitchen = session.kitchen!;
   const inset = useSafeAreaInsets();
+  // Very large text needs the whole width, or words break in the middle.
+  const wide = useWindowDimensions().fontScale > 1.4;
   const fresh = kitchen.sections.length === 0 && kitchen.recipes.length === 0;
   const top = Math.max(inset.top, 20) + 8;
   // The open section is part of the address, so the plus in the bar can file a new dish there.
@@ -54,13 +56,16 @@ export default function KitchenScreen() {
         </ScrollView>
       ) : (
         <FlatList
-          data={dishes} keyExtractor={(r) => r.id} numColumns={2} bounces={false} contentContainerStyle={{ paddingBottom: NAV_SPACE }} columnWrapperStyle={styles.pair}
-          renderItem={({ item }) => <DishCard recipe={item} tint={kitchen.sections.find((s) => item.sectionIds.includes(s.id))?.color} />}
+          key={wide ? 'one' : 'two'} data={dishes} keyExtractor={(r) => r.id} numColumns={wide ? 1 : 2} bounces={false} contentContainerStyle={{ paddingBottom: NAV_SPACE }} columnWrapperStyle={wide ? undefined : styles.pair}
+          renderItem={({ item }) => {
+            const card = <DishCard wide={wide} recipe={item} tint={kitchen.sections.find((s) => item.sectionIds.includes(s.id))?.color} />;
+            return wide ? <View style={styles.pair}>{card}</View> : card;
+          }}
           ListHeaderComponent={
             <>
               <View style={styles.green}>
                 <View style={[styles.names, { paddingTop: top + 68 }]}>
-                  <Title size={27} tint={color.paper}>{kitchen.name}</Title>
+                  <Title size={27} tint={color.paper} maxFontSizeMultiplier={1.5}>{kitchen.name}</Title>
                   <View style={styles.dinner}>
                     {!section && kitchen.recipes.length > 1 ? <CantDecide /> : <Text size={19} weight="bold" tint={color.paper}>What’s for dinner?</Text>}
                     <KitchenPeople />
