@@ -68,7 +68,7 @@ export default function BringIn() {
         {sectionFor(kitchen!, into) && <GoesIn section={sectionFor(kitchen!, into)!.name} />}
         <AtAGlance recipe={found} />
         <Ingredients recipe={found} />
-        <Steps steps={found.steps} />
+        <Steps steps={found.steps} ingredients={found.ingredients} />
         {found.credit && <CreditLine credit={found.credit} />}
       </Screen>
     );

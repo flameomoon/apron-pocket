@@ -51,6 +51,16 @@ describe('sections', () => {
     await app.removeSection(kitchen!.sections[0]!.id);
     expect((await app.load()).kitchen?.sections).toEqual([]);
   });
+  it('renames, recolors and reorders them, and keeps their recipes', async () => {
+    await app.continueWith('apple');
+    await app.createKitchen('Two Forks');
+    await app.addSections('', withColors(['Baking', 'Soups', 'Tacos'], []));
+    const ids = (await app.load()).kitchen!.sections.map((s) => s.id);
+    await app.changeSection(ids[0]!, { name: ' baking ', color: 'green' });
+    await expect(app.changeSection(ids[0]!, { name: 'SOUPS', color: 'green' })).rejects.toMatchObject({ problem: 'section-exists' });
+    await app.orderSections('', [ids[2]!, ids[0]!]);
+    expect((await app.load()).kitchen!.sections.map((s) => [s.name, s.color])).toEqual([['Tacos', 'peach'], ['baking', 'green'], ['Soups', 'blue']]);
+  });
   it('gives each new folder the next color', () => {
     expect(nextColor([])).toBe('orange');
     expect(nextColor(Array(5).fill({ color: 'orange' }))).toBe('orange');

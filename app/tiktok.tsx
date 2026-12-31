@@ -44,7 +44,7 @@ export default function TikTok() {
       <Text size={18}>Paste the link and we’ll credit whoever made it. Then you type in the recipe.</Text>
       <Field
         label="TikTok link" value={link} onChangeText={(t) => { setLink(t); setBadLink(false); }}
-        autoCapitalize="none" autoCorrect={false} keyboardType="url" inputMode="url" placeholder="tiktok.com/@name/video/…"
+        autoCapitalize="none" autoCorrect={false} keyboardType="url" inputMode="url"
       />
       {badLink && <Notice>We can’t tell who made this one. Check that it’s a TikTok link, and use the full one from your browser if you have it.</Notice>}
     </Screen>

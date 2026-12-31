@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { previewBackend } from '../src/data/preview';
 import { sameSections, saveNew, stillThere } from '../src/data/filing';
-import { amountText, emptyForm, fromForm, hasLooseAmount, isEmptyForm, isMany, madeText, toForm } from '../src/data/recipes';
+import { amountText, emptyForm, emptyIngredient, fromForm, hasLooseAmount, inOrder, isEmptyForm, isMany, madeText, toForm, type Order } from '../src/data/recipes';
 import { search } from '../src/data/search';
 import type { Backend, Recipe, RecipeDraft } from '../src/data/types';
 import { creditForLink, webAddress } from '../src/import/link';
@@ -25,6 +25,17 @@ describe('the form', () => {
     expect(isEmptyForm(form)).toBe(false);
     expect(isEmptyForm(emptyForm())).toBe(true);
   });
+});
+
+it('saves an amount with no measure by itself', () => {
+  const form = { ...emptyForm(), name: 'Eggs', ingredients: [{ ...emptyIngredient(), name: 'Eggs', amount: '2' }] };
+  expect(fromForm(form, null).ingredients.map(amountText)).toEqual(['2']);
+});
+it('lists recipes by name, newest or quickest, with unknown times last', () => {
+  const r = (name: string, total: number | null, addedAt: string) => ({ name, total, addedAt }) as Recipe;
+  const all = [r('Soup', 40, '2026-01-02'), r('apple pie', null, '2026-01-03'), r('Bread', null, '2026-01-01'), r('Curry', 25, '2026-01-04')];
+  const names = (order: Order) => inOrder(all, order).map((x) => x.name).join();
+  expect([names('name'), names('new'), names('quick')]).toEqual(['apple pie,Bread,Curry,Soup', 'Curry,apple pie,Soup,Bread', 'Curry,Soup,apple pie,Bread']);
 });
 
 describe('words on the page', () => {

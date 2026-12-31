@@ -73,6 +73,9 @@ export interface Backend {
   createKitchen(name: string): Promise<void>;
   renameKitchen(kitchenId: string, name: string): Promise<void>;
   addSections(kitchenId: string, sections: { name: string; color: SectionColor }[]): Promise<void>;
+  changeSection(sectionId: string, section: { name: string; color: SectionColor }): Promise<void>;
+  /** Puts the sections in this order. */
+  orderSections(kitchenId: string, sectionIds: string[]): Promise<void>;
   removeSection(sectionId: string): Promise<void>;
   /** Returns the new recipe's id. */
   addRecipe(kitchenId: string, recipe: RecipeDraft): Promise<string>;

@@ -1,10 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { madeText } from '../src/data/recipes';
 import { useSession, useTask } from '../src/session';
 import { color } from '../src/theme';
+import { HEADER_SHAPE } from '../src/ui/crop-photo';
 import { DishHero, PhotoSheet } from '../src/ui/dish-photo';
 import { Button, goBack, Notice, RoundButton, Screen, Text, TextLink, Title } from '../src/ui/kit';
 import { Part } from '../src/ui/part';
@@ -19,6 +20,7 @@ export default function RecipePage() {
   const { busy, problem, run } = useTask();
   const { problem: photoProblem, run: savePhoto } = useTask();
   const inset = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const [tab, setTab] = useState<'ingredients' | 'steps'>('ingredients');
   const [picking, setPicking] = useState(false);
   const recipe = kitchen?.recipes.find((r) => r.id === id);
@@ -39,7 +41,7 @@ export default function RecipePage() {
     <Screen
       // Without a photo the title moves up to the top, so there's no empty space above it.
       hero={recipe.photo ? (
-        <View style={[styles.hero, { paddingTop: Math.max(inset.top, 20) + 8 }]}>
+        <View style={{ height: Math.round(Math.min(width, 440) / HEADER_SHAPE), paddingTop: Math.max(inset.top, 20) + 8 }}>
           <DishHero photo={recipe.photo} name={recipe.name} />
           <View style={{ paddingHorizontal: 16 }}>{tools}</View>
         </View>
@@ -64,7 +66,7 @@ export default function RecipePage() {
         </>
       )}
     >
-      {tab === 'steps' ? <Steps steps={recipe.steps} /> : (
+      {tab === 'steps' ? <Steps steps={recipe.steps} ingredients={recipe.ingredients} /> : (
         <>
           <AtAGlance recipe={recipe} />
           <Ingredients recipe={recipe} />
@@ -87,7 +89,6 @@ export default function RecipePage() {
 }
 
 const styles = StyleSheet.create({
-  hero: { height: 300 },
   tools: { flexDirection: 'row', gap: 8 },
   header: { paddingHorizontal: 20, paddingBottom: 14, gap: 4 },
 });

@@ -1,8 +1,8 @@
-import { useRef, useState, type ReactNode } from 'react';
-import { Keyboard, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { AMOUNT_MAX, DISH_NAME_MAX, emptyIngredient, fromForm, hasLooseAmount, INGREDIENT_MAX, measures, POTS_MAX, STEP_MAX, type RecipeForm as Form } from '../data/recipes';
+import { useEffect, useRef, useState, type ComponentProps, type ComponentRef, type ReactNode } from 'react';
+import { Keyboard, Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { AMOUNT_MAX, DISH_NAME_MAX, emptyIngredient, fromForm, hasLooseAmount, INGREDIENT_MAX, measures, POTS_MAX, STEP_MAX, type FormIngredient, type RecipeForm as Form } from '../data/recipes';
 import { tidy } from '../data/sections';
-import { MEASURES, type Credit, type Ingredient, type RecipeDraft } from '../data/types';
+import { MEASURES, type Credit, type RecipeDraft } from '../data/types';
 import { useTask } from '../session';
 import { color } from '../theme';
 import { Icon } from './art';
@@ -38,7 +38,35 @@ export function RecipeForm({ title, form, onChange, credit, saveLabel, into, onS
   const latest = useRef(form);
   latest.current = form;
   const set = (change: Partial<Form>) => { setMissing(null); onChange({ ...latest.current, ...change }); };
-  const setIngredient = (n: number, change: Partial<Ingredient>) => set({ ingredients: form.ingredients.map((x, i) => (i === n ? { ...x, ...change } : x)) });
+  const setIngredient = (n: number, change: Partial<FormIngredient>) => set({ ingredients: form.ingredients.map((x, i) => (i === n ? { ...x, ...change } : x)) });
+  // "Next" on the keyboard goes to the box after this one, and past the last one it adds a row.
+  const boxes = useRef<Record<string, ComponentRef<typeof TextInput> | null>>({});
+  const wanted = useRef<string | null>(null);
+  const order = [
+    'name', 'total', 'prep', 'serves',
+    ...(tab === 'ingredients' ? [form.stove && 'pots', form.oven && 'ovenF', ...form.ingredients.flatMap((_, n) => [`ingredient-${n}`, `amount-${n}`])] : form.steps.map((_, n) => `step-${n}`)),
+  ].filter((key) => key !== false);
+  const goTo = (key: string) => { wanted.current = key; boxes.current[key]?.focus(); };
+  // A new row's box doesn't exist until the form is drawn again.
+  useEffect(() => {
+    const box = wanted.current && boxes.current[wanted.current];
+    if (box && !box.isFocused()) box.focus();
+    wanted.current = null;
+  }, [form.ingredients.length, form.steps.length]);
+  const next = (key: string) => {
+    const after = order[order.indexOf(key) + 1];
+    if (after) return goTo(after);
+    const steps = tab === 'steps';
+    // An empty last row means they're done, so it doesn't add another.
+    if (steps ? form.steps.at(-1)?.trim() === '' : form.ingredients.at(-1)?.name.trim() === '') return Keyboard.dismiss();
+    if (steps) addStep(); else addIngredient();
+  };
+  const addIngredient = () => { wanted.current = `ingredient-${form.ingredients.length}`; set({ ingredients: [...form.ingredients, emptyIngredient()] }); };
+  const addStep = () => { wanted.current = `step-${form.steps.length}`; set({ steps: [...form.steps, ''] }); };
+  const box = (key: string) => ({
+    ref: (el: ComponentRef<typeof TextInput> | null) => { boxes.current[key] = el; },
+    returnKeyType: 'next' as const, submitBehavior: 'submit' as const, onSubmitEditing: () => next(key),
+  });
   const save = () => {
     if (!tidy(form.name)) return setMissing('name');
     if (hasLooseAmount(form)) { setTab('ingredients'); return setMissing('ingredient'); }
@@ -53,12 +81,12 @@ export function RecipeForm({ title, form, onChange, credit, saveLabel, into, onS
         <View style={styles.top}>
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <PhotoTile photo={form.photo} onPress={() => { Keyboard.dismiss(); setPicking(true); }} />
-            <PlainField on="green" label="Dish name" placeholder="Like Lemon pasta" value={form.name} onChangeText={(name) => set({ name })} maxLength={DISH_NAME_MAX} autoCapitalize="sentences" style={styles.third} />
+            <PlainField on="green" label="Dish name" {...box('name')} value={form.name} onChangeText={(name) => set({ name })} maxLength={DISH_NAME_MAX} autoCapitalize="sentences" style={styles.third} />
           </View>
           <View style={styles.three}>
-            <PlainField on="green" center label="Total min" placeholder="30" keyboardType="number-pad" maxLength={4} value={form.total} onChangeText={(t) => set({ total: digits(t) })} style={styles.third} />
-            <PlainField on="green" center label="Prep min" placeholder="10" keyboardType="number-pad" maxLength={4} value={form.prep} onChangeText={(t) => set({ prep: digits(t) })} style={styles.third} />
-            <PlainField on="green" center label="Serves" placeholder="2" keyboardType="number-pad" maxLength={3} value={form.serves} onChangeText={(t) => set({ serves: digits(t) })} style={styles.third} />
+            <PlainField on="green" center label="Total min" {...box('total')} keyboardType="numbers-and-punctuation" maxLength={4} value={form.total} onChangeText={(t) => set({ total: digits(t) })} style={styles.third} />
+            <PlainField on="green" center label="Prep min" {...box('prep')} keyboardType="numbers-and-punctuation" maxLength={4} value={form.prep} onChangeText={(t) => set({ prep: digits(t) })} style={styles.third} />
+            <PlainField on="green" center label="Serves" {...box('serves')} keyboardType="numbers-and-punctuation" maxLength={3} value={form.serves} onChangeText={(t) => set({ serves: digits(t) })} style={styles.third} />
           </View>
         </View>
       }
@@ -82,19 +110,19 @@ export function RecipeForm({ title, form, onChange, credit, saveLabel, into, onS
             </View>
             {(form.stove || form.oven) && (
               <View style={styles.three}>
-                {form.stove && <PlainField label="Pots and pans" placeholder="1 pot, 1 pan" maxLength={POTS_MAX} value={form.pots} onChangeText={(pots) => set({ pots })} style={styles.third} />}
-                {form.oven && <PlainField label="Oven temperature" unit="°F" placeholder="350" keyboardType="number-pad" maxLength={3} value={form.ovenF} onChangeText={(t) => set({ ovenF: digits(t) })} style={styles.third} />}
+                {form.stove && <PlainField label="Pots and pans" {...box('pots')} maxLength={POTS_MAX} value={form.pots} onChangeText={(pots) => set({ pots })} style={styles.third} />}
+                {form.oven && <PlainField label="Oven temperature" unit="°F" {...box('ovenF')} keyboardType="numbers-and-punctuation" maxLength={3} value={form.ovenF} onChangeText={(t) => set({ ovenF: digits(t) })} style={styles.third} />}
               </View>
             )}
           </Part>
           <Part is="ingredients" open>
             {form.ingredients.map((x, n) => (
               <IngredientRow
-                key={n} n={n} value={x} onChange={(change) => setIngredient(n, change)}
+                key={n} n={n} value={x} box={box} onChange={(change) => setIngredient(n, change)}
                 onRemove={() => set({ ingredients: form.ingredients.filter((_, i) => i !== n) })}
               />
             ))}
-            <Button kind="quiet" label="Add an ingredient" onPress={() => set({ ingredients: [...form.ingredients, emptyIngredient()] })} />
+            <Button kind="quiet" label="Add an ingredient" onPress={addIngredient} />
           </Part>
         </>
       ) : (
@@ -102,13 +130,13 @@ export function RecipeForm({ title, form, onChange, credit, saveLabel, into, onS
           {form.steps.map((step, n) => (
             <View key={n} style={styles.step}>
               <PlainField
-                label={`Step ${n + 1}`} placeholder="What happens next?" multiline maxLength={STEP_MAX} value={step} style={{ flex: 1 }}
+                label={`Step ${n + 1}`} {...box(`step-${n}`)} multiline blurOnSubmit maxLength={STEP_MAX} value={step} style={{ flex: 1 }}
                 onChangeText={(t) => set({ steps: form.steps.map((s, i) => (i === n ? t : s)) })}
               />
               <Remove label={`Remove step ${n + 1}`} onPress={() => set({ steps: form.steps.filter((_, i) => i !== n) })} />
             </View>
           ))}
-          <Button kind="quiet" label="Add a step" onPress={() => set({ steps: [...form.steps, ''] })} />
+          <Button kind="quiet" label="Add a step" onPress={addStep} />
         </Part>
       )}
       {sections && <Part is="sections" open>{sections}</Part>}
@@ -135,12 +163,12 @@ function Remove({ label, onPress }: { label: string; onPress(): void }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.remove}><Icon name="close" size={22} /></Pressable>;
 }
 
-function IngredientRow({ n, value, onChange, onRemove }: { n: number; value: Ingredient; onChange(change: Partial<Ingredient>): void; onRemove(): void }) {
+function IngredientRow({ n, value, box, onChange, onRemove }: { n: number; value: FormIngredient; /** What makes "Next" on the keyboard work. */ box(key: string): Partial<ComponentProps<typeof PlainField>>; onChange(change: Partial<FormIngredient>): void; onRemove(): void }) {
   const [choosing, setChoosing] = useState(false);
   // With large text the name takes its own line, so nothing is squeezed.
   const roomy = useWindowDimensions().fontScale > 1.2;
   const which = value.name.trim() || `ingredient ${n + 1}`;
-  const said = measures[value.measure].said;
+  const said = value.measure ? measures[value.measure].said : 'not picked';
   return (
     <View style={{ gap: 8 }}>
       {n === 0 && !roomy && (
@@ -152,13 +180,13 @@ function IngredientRow({ n, value, onChange, onRemove }: { n: number; value: Ing
         </View>
       )}
       <View style={[styles.row, roomy && { flexWrap: 'wrap' }]}>
-        <PlainField hideLabel label={`Ingredient ${n + 1}`} placeholder="Ingredient" maxLength={INGREDIENT_MAX} value={value.name} onChangeText={(name) => onChange({ name })} style={roomy ? { width: '100%' } : { flex: 1 }} />
-        <PlainField hideLabel center label={`Amount of ${which}`} placeholder="–" maxLength={AMOUNT_MAX} keyboardType="numbers-and-punctuation" value={value.amount} onChangeText={(amount) => onChange({ amount })} style={roomy ? { flex: 1 } : styles.amount} />
+        <PlainField hideLabel={!roomy} label={`Ingredient ${n + 1}`} {...box(`ingredient-${n}`)} maxLength={INGREDIENT_MAX} value={value.name} onChangeText={(name) => onChange({ name })} style={roomy ? { width: '100%' } : { flex: 1 }} />
+        <PlainField hideLabel center label={`Amount of ${which}`} {...box(`amount-${n}`)} maxLength={AMOUNT_MAX} keyboardType="numbers-and-punctuation" value={value.amount} onChangeText={(amount) => onChange({ amount })} style={roomy ? { flex: 1 } : styles.amount} />
         <Pressable
           accessibilityRole="button" accessibilityLabel={`Measure for ${which}: ${said}`} accessibilityState={{ expanded: choosing }} onPress={() => setChoosing(!choosing)}
           style={[styles.pick, roomy ? { flex: 1 } : styles.measure]}
         >
-          <Text size={16} weight="bold">{value.measure === 'whole' ? 'whole' : measures[value.measure].one}</Text>
+          {value.measure ? <Text size={16} weight="bold">{value.measure === 'whole' ? 'whole' : measures[value.measure].one}</Text> : <Icon name="down" size={20} />}
         </Pressable>
         <Remove label={`Remove ${which}`} onPress={onRemove} />
       </View>

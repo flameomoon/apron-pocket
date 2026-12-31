@@ -1,4 +1,4 @@
-import { useState, type ReactElement, type ReactNode } from 'react';
+import { useState, type ComponentRef, type ReactElement, type ReactNode, type Ref } from 'react';
 import {
   Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text as RNText, TextInput, View,
   type LayoutChangeEvent, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
@@ -33,15 +33,15 @@ export function TextLink({ label, onPress }: { label: string; onPress(): void })
   );
 }
 
-export function RoundButton({ icon, label, onPress, tint = color.forest, fill = 'transparent' }: { icon: IconName; label: string; onPress(): void; tint?: string; fill?: string }) {
+export function RoundButton({ icon, label, onPress, tint = color.forest, fill = 'transparent', disabled }: { icon: IconName; label: string; onPress(): void; tint?: string; fill?: string; disabled?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.round, { backgroundColor: fill, opacity: pressed ? 0.7 : 1 }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.round, { backgroundColor: fill, opacity: disabled ? 0.35 : pressed ? 0.7 : 1 }]}>
       <Icon name={icon} tint={tint} />
     </Pressable>
   );
 }
 
-export function goBack(fallback: '/sign-up' | '/log-in' | '/kitchen' | '/sections' | '/settings' | '/friends' | '/name-kitchen' | '/who') {
+export function goBack(fallback: '/sign-up' | '/log-in' | '/kitchen' | '/sections' | '/settings' | '/friends' | '/name-kitchen' | '/who' | '/edit-kitchen') {
   if (router.canGoBack()) router.back();
   else router.replace(fallback);
 }
@@ -122,7 +122,7 @@ export function Field({ label, plain, right, style, ...props }: TextInputProps &
 }
 
 /** The rounder box with its label above, used only on the recipe forms. */
-export function PlainField({ label, on = 'page', center, unit, hideLabel, style, ...props }: TextInputProps & { label: string; on?: 'green' | 'page'; center?: boolean; unit?: string; hideLabel?: boolean }) {
+export function PlainField({ label, on = 'page', center, unit, hideLabel, style, ...props }: TextInputProps & { ref?: Ref<ComponentRef<typeof TextInput>>; label: string; on?: 'green' | 'page'; center?: boolean; unit?: string; hideLabel?: boolean }) {
   const [focused, setFocused] = useState(false);
   return (
     <View style={style as StyleProp<ViewStyle>}>

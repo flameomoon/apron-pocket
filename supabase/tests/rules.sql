@@ -266,3 +266,15 @@ select pg_temp.ok((select count(*) from public.recipes) = 0 and pg_temp.refused(
 select pg_temp.ok(pg_temp.fails(format('select public.accept_invite(%L)', :'way_back')) = 'IN001', 'and an invite they kept does not let them back in');
 select pg_temp.be(null);
 select pg_temp.ok(pg_temp.refused(format('select public.remove_cook(%L, %L)', :'z', :zoe)), 'signed-out visitors cannot take anyone out');
+
+-- Putting sections in a new order. Zoe cooks in :z, where there's one section already.
+select pg_temp.be(:zoe);
+insert into public.sections (kitchen_id, name, color) values (:'z', 'Second', 'peach'), (:'z', 'Third', 'green');
+create function pg_temp.sections_now(k uuid) returns text language sql as $$ select string_agg(name, ',' order by position) from public.sections where kitchen_id = k $$;
+select pg_temp.sections_now(:'z') as was \gset
+select public.order_sections(:'z', array(select id from public.sections where kitchen_id = :'z' and name in ('Second', 'Third') order by name desc));
+select pg_temp.ok(pg_temp.sections_now(:'z') = 'Third,Second,' || replace(:'was', ',Second,Third', ''), 'a cook reorders sections, and any left out go last');
+select pg_temp.be(:gus);
+select pg_temp.ok(pg_temp.refused(format('select public.order_sections(%L, ''{}'')', :'z')), 'a stranger cannot reorder sections');
+select pg_temp.be(null);
+select pg_temp.ok(pg_temp.refused(format('select public.order_sections(%L, ''{}'')', :'z')), 'signed-out visitors cannot reorder sections');

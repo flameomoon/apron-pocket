@@ -11,10 +11,14 @@ const paths = {
   next: 'M9 5l7 7-7 7',
   check: 'M5 12.5l4.5 4.5L19 7.5',
   plus: 'M12 5v14M5 12h14',
+  minus: 'M5 12h14',
+  up: 'M5 15l7-7 7 7',
+  down: 'M5 9l7 7 7-7',
   dots: 'M5 12h.01M12 12h.01M19 12h.01',
   alert: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 7.5v5.5M12 16.4v.1',
   mail: 'M3.5 6h17v12.5h-17zM4 6.5l8 6.5 8-6.5',
   person: 'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4.5 20.5c0-4.2 3.3-6.5 7.5-6.5s7.5 2.3 7.5 6.5',
+  chef: 'M8.500 9V6.800a2.600 2.600 0 0 1 .4-5.050 3.300 3.300 0 0 1 6.200 0 2.600 2.600 0 0 1 .4 5.050V9zM8.500 9v1.200a3.500 3.500 0 0 0 7 0V9M4.500 21.500c0-4 3.300-5.800 7.500-5.800s7.500 1.800 7.500 5.800',
   pot: 'M4 11h16v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM2 13h2M20 13h2M8 7.5V5M12 7.5V4M16 7.5V5',
   pocket: 'M4.5 4.5h15v10.5l-7.5 5-7.5-5zM4.5 9.5h15',
   friends: 'M9 5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7M2.500 19.500c0-3.500 2.800-5.500 6.500-5.500s6.500 2 6.500 5.500M16 5.300a3.500 3.500 0 0 1 0 6.400M18 14.500c2.200.700 3.500 2.500 3.500 5',
@@ -88,7 +92,7 @@ export function Logo({ size }: { size: number }) {
 /** The logo in one quiet color, for dishes without a photo. */
 export const QuietPocket = ({ size }: { size: number }) => <Pocket size={size} spoon={color.paper} fork={color.paper} />;
 
-/** Stands where the kitchen's photo will go, until people can add their own. */
+/** A plate, spoon and fork. */
 export function Hero({ height = 250 }: { height?: number }) {
   return (
     <View style={{ height, backgroundColor: color.peach, overflow: 'hidden' }} aria-hidden importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>

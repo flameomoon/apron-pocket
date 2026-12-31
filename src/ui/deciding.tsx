@@ -12,6 +12,7 @@ import { Icon } from './art';
 import { Face } from './face';
 import { RoundButton, Text, Title } from './kit';
 import { useReduceMotion } from './motion';
+import { PassPhone } from './pass-phone';
 
 const seenKey = (personId = '') => `dinner-seen-${personId}`;
 
@@ -107,15 +108,17 @@ function TallCard({ recipe, kitchen, scale }: { recipe: Recipe; kitchen: Kitchen
   );
 }
 
-const REST = 0, UP = -14, TUCKED = 176, GONE = 400;
+const REST = 0, UP = -14, TUCKED = 176, GONE = 560;
 export type Who = { name: string; photo: string | null };
-type Card = { recipe: Recipe; /** Who chose it, shown only when both are in. */ by: Who[]; at: 'rest' | 'up' | 'tucked' };
+type Card = { recipe: Recipe; /** Who chose it, shown only when both are in. */ by: Who[]; at: 'rest' | 'up' | 'tucked' | 'gone' };
 
 /** The logo's pocket, big enough to hold two recipes. Everything on it sits on the pocket's own cream. */
-export function PocketScreen({ kitchen, title, hint, back, cards, onPick, line, children, dinner }: {
+export function PocketScreen({ kitchen, title, hint, back, cards, onPick, line, children, dinner, passTo }: {
   kitchen: Kitchen; title: string; hint?: string; back?: () => void; cards?: [Card, Card]; onPick?: (recipeId: string) => void; line?: string; children?: ReactNode; dinner?: Recipe;
+  /** Shows the phone being passed on, to this cook when it's known who they are. */ passTo?: Who | null;
 }) {
   const inset = useSafeAreaInsets();
+  const { person } = useSession();
   const { width, height, fontScale } = useWindowDimensions();
   const [headEnd, setHeadEnd] = useState(0);
   const heading = useRef<ComponentRef<typeof RNText>>(null);
@@ -140,7 +143,7 @@ export function PocketScreen({ kitchen, title, hint, back, cards, onPick, line, 
 
   // With very large text the cards stack and the page scrolls, so nothing is cut off.
   if (fontScale > 1.35) {
-    const flat = cards ?? (dinner ? [{ recipe: dinner, by: [], at: 'rest' as const }] : []);
+    const flat = passTo !== undefined ? [] : cards ?? (dinner ? [{ recipe: dinner, by: [], at: 'rest' as const }] : []);
     return (
       <ScrollView style={styles.fill} contentContainerStyle={{ paddingTop: top, paddingBottom: Math.max(inset.bottom, 24), gap: 16 }}>
         {head}
@@ -151,6 +154,7 @@ export function PocketScreen({ kitchen, title, hint, back, cards, onPick, line, 
             ? <Pressable key={recipe.id} accessibilityRole="button" accessibilityLabel={spoken(recipe, kitchen)} accessibilityState={{ selected: at === 'up', disabled: !onPick }} aria-pressed={at === 'up'} disabled={!onPick} onPress={() => onPick?.(recipe.id)} style={look}>{body}</Pressable>
             : <View key={recipe.id} accessible accessibilityLabel={spoken(recipe, kitchen)} style={look}>{body}</View>;
         })}
+        {passTo !== undefined && <View style={{ alignItems: 'center' }}><PassPhone from={{ name: person!.name, photo: person!.photo }} to={passTo} scale={s} /></View>}
         <View style={styles.flatPocket}>{!!line && <Text size={20} weight="bold" accessibilityLiveRegion="polite" style={{ textAlign: 'center' }}>{line}</Text>}{children}</View>
       </ScrollView>
     );
@@ -170,6 +174,11 @@ export function PocketScreen({ kitchen, title, hint, back, cards, onPick, line, 
           </View>
         )}
       </View>
+      {passTo !== undefined && (
+        <View pointerEvents="none" style={{ position: 'absolute', left: left + 30 * s, top: Math.max(headEnd, (headEnd + pocketTop - 220 * s) / 2) }}>
+          <PassPhone from={{ name: person!.name, photo: person!.photo }} to={passTo} scale={s} />
+        </View>
+      )}
       <View pointerEvents="none" style={{ position: 'absolute', left, top: pocketTop }} aria-hidden importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
         <Svg width={390 * s} height={324 * s} viewBox="0 520 390 324">
           <Path d="M14 544a24 24 0 0 1 24-24H150c28 0 28 36 56 36H352a24 24 0 0 1 24 24V752a30 30 0 0 1-17 27L208 834a30 30 0 0 1-26 0L31 779a30 30 0 0 1-17-27Z" fill={color.cream} />
@@ -190,7 +199,7 @@ function Slide({ cards, onPick, kitchen, s, left, top }: { cards: [Card, Card]; 
   const [out, setOut] = useState(cards.map((c) => c.recipe));
   const y = useRef([new Animated.Value(REST), new Animated.Value(REST)]).current;
   const key = cards.map((c) => c.recipe.id).join();
-  const places = cards.map((c) => ({ rest: REST, up: UP, tucked: TUCKED })[c.at]);
+  const places = cards.map((c) => ({ rest: REST, up: UP, tucked: TUCKED, gone: GONE })[c.at]);
   const swapping = key !== out.map((r) => r.id).join();
   useEffect(() => {
     const move = (to: number[]) => Animated.parallel(to.map((toValue, n) => Animated.timing(y[n]!, { toValue: toValue * s, duration: calm ? 0 : 450, easing: Easing.bezier(0.3, 0.9, 0.4, 1), useNativeDriver: Platform.OS !== 'web' })));
@@ -203,7 +212,7 @@ function Slide({ cards, onPick, kitchen, s, left, top }: { cards: [Card, Card]; 
       {out.map((recipe, n) => {
         const { by, at } = cards[n]!;
         return (
-          <Animated.View key={n} style={{ position: 'absolute', left: left + (n ? 200 : 20) * s, top, transform: [{ translateY: y[n]! }, { rotate: n ? '2.5deg' : '-2.5deg' }] }}>
+          <Animated.View key={n} accessibilityElementsHidden={at === 'gone'} importantForAccessibility={at === 'gone' ? 'no-hide-descendants' : 'auto'} aria-hidden={at === 'gone'} style={{ position: 'absolute', left: left + (n ? 200 : 20) * s, top, transform: [{ translateY: y[n]! }, { rotate: n ? '2.5deg' : '-2.5deg' }] }}>
             <Pressable
               accessibilityRole="button" accessibilityLabel={spoken(recipe, kitchen)} accessibilityState={{ selected: at === 'up', disabled: !onPick }} aria-pressed={at === 'up'}
               disabled={!onPick || swapping} onPress={() => onPick?.(recipe.id)}

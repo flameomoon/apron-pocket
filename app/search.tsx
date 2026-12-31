@@ -1,15 +1,13 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { FlatList, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LATER } from '../src/config';
-import { search, type Hit } from '../src/data/search';
-import type { Kitchen } from '../src/data/types';
+import { search } from '../src/data/search';
 import { useSession } from '../src/session';
 import { color, font } from '../src/theme';
-import { Icon } from '../src/ui/art';
-import { DishCircle } from '../src/ui/dish-photo';
 import { Button, FolderLabel, goBack, RoundButton, Text, Title } from '../src/ui/kit';
+import { RecipeRow } from '../src/ui/recipe-row';
 import { TwoTabs } from '../src/ui/section-strip';
 
 export default function Search() {
@@ -35,7 +33,7 @@ export default function Search() {
       <FlatList
         data={hits} keyExtractor={({ hit }) => hit.recipe.id} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
         contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 6, paddingBottom: Math.max(inset.bottom, 20) }}
-        renderItem={({ item }) => <Row hit={item.hit} kitchen={item.k} visiting={tab === 'friends'} />}
+        renderItem={({ item }) => <RecipeRow {...item.hit} kitchen={item.k} visiting={tab === 'friends'} />}
         ListEmptyComponent={
           <View accessibilityLiveRegion="polite" style={styles.none}>
             <Title>{noFriends ? 'No other kitchens yet.' : 'Nothing here yet.'}</Title>
@@ -48,26 +46,10 @@ export default function Search() {
   );
 }
 
-function Row({ hit: { recipe, through }, kitchen, visiting }: { hit: Hit; kitchen: Kitchen; visiting: boolean }) {
-  const sections = kitchen.sections.filter((s) => recipe.sectionIds.includes(s.id));
-  const about = [visiting && kitchen.name, through ? `Has ${through.toLowerCase()}` : sections.map((s) => s.name).join(', '), recipe.total && `${recipe.total} min`].filter(Boolean).join(', ');
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={[recipe.name, about].filter(Boolean).join('. ')} onPress={() => router.push({ pathname: '/recipe', params: { id: recipe.id, visiting: visiting ? kitchen.id : undefined } })} style={styles.row}>
-      <DishCircle photo={recipe.photo} tint={sections[0]?.color} size={74} />
-      <View style={{ flex: 1, gap: 3 }}>
-        <Text size={19} weight="heavy">{recipe.name}</Text>
-        {about !== '' && <Text size={16} tint={color.deepSage}>{about}</Text>}
-      </View>
-      <Icon name="next" size={22} />
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: color.cream },
   header: { backgroundColor: color.sage },
   bar: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 14, paddingRight: 20, marginBottom: 24 },
   box: { flex: 1, minWidth: 0, minHeight: 56, paddingHorizontal: 20, borderRadius: 16, borderBottomLeftRadius: 5, borderBottomRightRadius: 5, borderBottomWidth: 3, borderBottomColor: color.paper, backgroundColor: color.deepSage, color: color.paper, fontFamily: font.bold, fontSize: 19 },
-  row: { minHeight: 92, paddingVertical: 9, flexDirection: 'row', alignItems: 'center', gap: 14, borderBottomWidth: 1, borderBottomColor: color.line },
   none: { paddingTop: 22, gap: 12 },
 });

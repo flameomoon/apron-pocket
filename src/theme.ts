@@ -3,6 +3,7 @@ import type { SectionColor } from './data/types';
 export const color = {
   sage: '#638262', cream: '#F6E9D7', paper: '#FFFAF1', deepSage: '#49674B', forest: '#204736',
   orange: '#F2A968', peach: '#F8D6B4', pale: '#DDE4D0', tan: '#E9D8BC', line: '#E3D3BC',
+  /** Only for words about deleting. */ red: '#A6382A',
 } as const;
 
 export const folder: Record<SectionColor, { label: string; fill: string }> = {

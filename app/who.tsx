@@ -5,6 +5,7 @@ import { LATER } from '../src/config';
 import type { Member } from '../src/data/types';
 import { useSession, useTask } from '../src/session';
 import { color } from '../src/theme';
+import { Icon } from '../src/ui/art';
 import { Button, Card, goBack, Notice, Screen, Text, TextLink } from '../src/ui/kit';
 import { words } from '../src/ui/words';
 
@@ -35,6 +36,7 @@ export default function Who() {
               <Text size={19} weight="heavy">{p.name || 'No name yet'}{p.id === person!.id ? ' (you)' : ''}</Text>
               <Text size={16} tint={color.deepSage}>{!LATER || p.role === 'cook' ? 'Cook. Adds and edits recipes' : 'Guest. Looks around'}</Text>
             </View>
+            <Icon name={p.role === 'cook' ? 'chef' : 'person'} size={32} />
           </View>
           {p.id !== person!.id && leaving !== p.id && <TextLink label={`Remove ${p.name || `this ${p.role}`}`} onPress={() => setLeaving(p.id)} />}
           {leaving === p.id && (

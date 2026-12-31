@@ -145,6 +145,17 @@ export function previewBackend(store: Store): Backend {
         kitchen.sections.push({ id: id(), name: tidy(s.name), color: s.color });
       }
     }),
+    changeSection: (sectionId, { name, color }) => change((a) => {
+      const { sections } = kitchenOf(a);
+      const section = sections.find((s) => s.id === sectionId);
+      if (!section) throw new AppError('unknown');
+      if (sections.some((s) => s !== section && sameName(s.name, name))) throw new AppError('section-exists');
+      Object.assign(section, { name: tidy(name), color });
+    }),
+    orderSections: (_, sectionIds) => change((a) => {
+      const place = (id: string) => (sectionIds.includes(id) ? sectionIds.indexOf(id) : sectionIds.length);
+      kitchenOf(a).sections.sort((x, y) => place(x.id) - place(y.id));
+    }),
     removeSection: (sectionId) => change((a) => {
       const kitchen = kitchenOf(a);
       kitchen.sections = kitchen.sections.filter((s) => s.id !== sectionId);
