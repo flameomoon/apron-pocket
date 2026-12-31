@@ -29,13 +29,10 @@ export default function CheckEmail() {
     <Screen
       title="Check your email" back={() => goBack('/log-in')} tab="Code sent"
       footer={
-        <>
-          <Button label={entering.busy ? 'Checking…' : reset ? 'Next' : 'Confirm my email'} disabled={code.length < CODE_MIN} busy={entering.busy} onPress={enter} />
-          <Button
-            kind="quiet" label={sending.busy ? 'Sending…' : again ? 'Sent again' : 'Send a new code'} disabled={again} busy={sending.busy}
-            onPress={() => sending.run(async () => { await backend.sendCode(email, why); setCode(''); setAgain(true); })}
-          />
-        </>
+        <Button
+          kind="quiet" label={sending.busy ? 'Sending…' : again ? 'Sent again' : 'Send a new code'} disabled={again} busy={sending.busy}
+          onPress={() => sending.run(async () => { await backend.sendCode(email, why); setCode(''); setAgain(true); })}
+        />
       }
     >
       <View style={{ width: 72, height: 72, marginTop: 10, borderRadius: 22, backgroundColor: color.orange, alignItems: 'center', justifyContent: 'center' }}><Icon name="mail" size={40} /></View>
@@ -44,8 +41,13 @@ export default function CheckEmail() {
       <Field
         label="Code" value={code} onChangeText={(t) => setCode(t.replace(/\D/g, ''))} maxLength={10}
         keyboardType="number-pad" inputMode="numeric" autoComplete="one-time-code" textContentType="oneTimeCode"
+        below={
+          <View style={{ gap: 14 }}>
+            {problem && <Notice>{words[problem]}</Notice>}
+            <Button label={entering.busy ? 'Checking…' : reset ? 'Next' : 'Confirm my email'} disabled={code.length < CODE_MIN} busy={entering.busy} onPress={enter} />
+          </View>
+        }
       />
-      {problem && <Notice>{words[problem]}</Notice>}
       {backend.isPreview && <Notice>This is a preview, so no email was sent. Type any 6 numbers.</Notice>}
       <Text size={18}>Nothing yet? Look in your spam folder.</Text>
     </Screen>
