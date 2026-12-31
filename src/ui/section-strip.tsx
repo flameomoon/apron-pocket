@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import type { Section } from '../data/types';
@@ -37,9 +37,15 @@ export function TwoTabs<A extends string, B extends string>({ tabs: [[a, aLabel]
 
 function Tab({ label, fill, selected, first, plus, onPress, onPlace }: { label: string; fill: string; selected?: boolean; first?: boolean; plus?: boolean; onPress(): void; onPlace?(x: number): void }) {
   const [{ w, h }, setBox] = useState({ w: 0, h: 0 });
+  const tab = useRef<ComponentRef<typeof View>>(null);
+  // Measured before it's first shown. onLayout alone once never came, which left the tabs without their folder shape.
+  useLayoutEffect(() => {
+    const { width, height } = tab.current?.getBoundingClientRect?.() ?? { width: 0, height: 0 };
+    if (width > 0) setBox({ w: width, h: height });
+  }, []);
   return (
     <Pressable
-      accessibilityRole={plus ? 'button' : 'tab'} accessibilityLabel={label} accessibilityState={plus ? {} : { selected: !!selected }} onPress={onPress}
+      ref={tab} accessibilityRole={plus ? 'button' : 'tab'} accessibilityLabel={label} accessibilityState={plus ? {} : { selected: !!selected }} onPress={onPress}
       onLayout={({ nativeEvent: { layout } }) => { setBox({ w: layout.width, h: layout.height }); onPlace?.(layout.x); }}
       style={[styles.tab, first && { marginLeft: 0, paddingLeft: 24 }, selected ? styles.selected : null]}
     >
