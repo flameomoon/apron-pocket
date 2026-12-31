@@ -145,7 +145,8 @@ export function Screen({ title, back, tab, header, hero, children, footer }: {
   );
 }
 
-export function Field({ label, plain, right, style, ...props }: TextInputProps & { label: string; plain?: boolean; right?: ReactNode }) {
+/** `below` stays above the keyboard together with the box, for keyboards that have no return key. */
+export function Field({ label, plain, right, below, style, ...props }: TextInputProps & { label: string; plain?: boolean; right?: ReactNode; below?: ReactNode }) {
   const [focused, setFocused] = useState(false);
   const { keep, letGo } = useContext(KeepInView);
   const whole = useRef<ComponentRef<typeof View>>(null);
@@ -162,6 +163,7 @@ export function Field({ label, plain, right, style, ...props }: TextInputProps &
         />
         {right}
       </View>
+      {below && <View style={{ marginTop: 14 }}>{below}</View>}
     </View>
   );
 }
