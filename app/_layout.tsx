@@ -9,6 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { EMAIL_SIGN_IN, LATER } from '../src/config';
 import { SessionProvider, useSession } from '../src/session';
 import { color } from '../src/theme';
+import { NO_SWIPE } from '../src/ui/swipe';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -29,7 +30,7 @@ function Screens() {
   return (
     <>
       <StatusBar style="light" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.cream } }}>
+      <Stack screenOptions={({ route }) => ({ headerShown: false, contentStyle: { backgroundColor: color.cream }, gestureEnabled: !NO_SWIPE.includes(route.name) })}>
         <Stack.Screen name="index" options={{ animation: 'fade' }} />
         {EMAIL_SIGN_IN && <Stack.Screen name="new-password" />}
         <Stack.Protected guard={!person}>
@@ -48,7 +49,7 @@ function Screens() {
           <Stack.Screen name="join" />
           <Stack.Screen name="settings" />
           <Stack.Screen name="about-you" />
-          <Stack.Screen name="delete-account" options={{ gestureEnabled: false }} />
+          <Stack.Screen name="delete-account" />
         </Stack.Protected>
         {/* A guest can look around before naming a kitchen of their own. */}
         <Stack.Protected guard={!!person && (!!kitchen || visiting.length > 0)}>
@@ -66,16 +67,17 @@ function Screens() {
           <Stack.Screen name="decide" options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
           <Stack.Screen name="this-or-that" options={{ animation: 'fade' }} />
           <Stack.Screen name="invite" />
+          <Stack.Screen name="all-recipes" />
+          <Stack.Screen name="edit-kitchen" />
           <Stack.Screen name="sections" />
           <Stack.Screen name="new-section" />
           <Stack.Screen name="add" options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
-          {/* The back swipe is off where it would throw away something typed. */}
           <Stack.Screen name="write" />
-          <Stack.Screen name={LATER ? 'bring-in' : 'tiktok'} options={{ gestureEnabled: false }} />
-          <Stack.Screen name="tabbed" options={{ gestureEnabled: false }} />
-          <Stack.Screen name="cooked" options={{ gestureEnabled: false }} />
+          <Stack.Screen name={LATER ? 'bring-in' : 'tiktok'} />
+          <Stack.Screen name="tabbed" />
+          <Stack.Screen name="cooked" />
           <Stack.Screen name="search" options={{ animation: 'fade' }} />
-          <Stack.Screen name="edit-recipe" options={{ gestureEnabled: false }} />
+          <Stack.Screen name="edit-recipe" />
         </Stack.Protected>
       </Stack>
     </>

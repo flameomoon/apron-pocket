@@ -19,10 +19,10 @@ const HERE = 'here';
 const back = () => goBack('/kitchen');
 
 function OnePhone({ kitchen }: { kitchen: Kitchen }) {
-  const { quick, section } = useLocalSearchParams<{ quick?: string; section?: string }>();
+  const { quick, sections } = useLocalSearchParams<{ quick?: string; sections?: string }>();
   const { backend, person } = useSession();
   const [table, setTable] = useState(() => {
-    const recipes = inPocket(kitchen, { quick: !!quick, sectionId: section });
+    const recipes = inPocket(kitchen, { quick: !!quick, sectionIds: sections?.split(',') });
     return recipes.length > 1 ? deal(HERE, person!.id, recipes) : null;
   });
   const [side, setSide] = useState<Side>('first');
@@ -41,7 +41,7 @@ function OnePhone({ kitchen }: { kitchen: Kitchen }) {
   return (
     <Choosing
       // The first choice stays hidden until the second one is in.
-      kitchen={kitchen} decision={d.kept === null ? { ...d, mine: null } : d} other={other} live line={line} onPick={passing ? undefined : pick} onNeither={d.more && !passing ? neither : undefined}
+      kitchen={kitchen} decision={d.kept === null ? { ...d, mine: null } : d} other={other} live line={line} passing={passing} onPick={passing ? undefined : pick} onNeither={d.more && !passing ? neither : undefined}
       action={passing ? <Button label={other ? `I’m ${other}` : 'I have the phone'} onPress={() => { setPassing(false); setSide('second'); }} /> : undefined}
     />
   );
@@ -95,8 +95,8 @@ function TwoPhones({ kitchen }: { kitchen: Kitchen }) {
 }
 
 /** The two cards, then the result for a moment, then dinner. `live` is false when dinner was settled before this screen opened. */
-function Choosing({ kitchen, decision: d, other, live, line, onPick, onNeither, action }: {
-  kitchen: Kitchen; decision: Decision; other: string | null; live: boolean; line: string; onPick?: (id: string) => void; onNeither?: () => void; action?: React.ReactNode;
+function Choosing({ kitchen, decision: d, other, live, line, passing, onPick, onNeither, action }: {
+  kitchen: Kitchen; decision: Decision; other: string | null; live: boolean; line: string; /** The phone is on its way to the other cook, so the cards are put away. */ passing?: boolean; onPick?: (id: string) => void; onNeither?: () => void; action?: React.ReactNode;
 }) {
   const { person } = useSession();
   const [done, setDone] = useState(!live);
@@ -137,10 +137,10 @@ function Choosing({ kitchen, decision: d, other, live, line, onPick, onNeither, 
   const me: Who = { name: person!.name, photo: person!.photo };
   const card = (recipe: typeof a, n: number) => ({
     recipe, by: kept && other ? [...(d.mine === n ? [me] : []), ...(d.theirs === n ? [{ name: other!, photo: null }] : [])] : [],
-    at: d.kept === null ? (d.mine === n ? 'up' as const : 'rest' as const) : d.kept === n ? 'up' as const : 'tucked' as const,
+    at: passing ? 'gone' as const : d.kept === null ? (d.mine === n ? 'up' as const : 'rest' as const) : d.kept === n ? 'up' as const : 'tucked' as const,
   });
   return (
-    <PocketScreen kitchen={kitchen} title="This or that?" back={back} hint={onPick && !kept ? 'Tap the one you’d rather eat.' : undefined} cards={[card(a, 0), card(b, 1)]} onPick={kept ? undefined : onPick} line={said}>
+    <PocketScreen kitchen={kitchen} title={passing ? 'Pass the phone' : 'This or that?'} back={back} hint={onPick && !kept ? 'Tap the one you’d rather eat.' : undefined} cards={[card(a, 0), card(b, 1)]} passTo={passing ? (other ? { name: other, photo: null } : null) : undefined} onPick={kept ? undefined : onPick} line={said}>
       {!kept && (action ?? (onNeither && <Button kind="quiet" label="Neither, pull two more" onPress={onNeither} />))}
     </PocketScreen>
   );

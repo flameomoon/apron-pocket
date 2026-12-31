@@ -223,6 +223,13 @@ export function supabaseBackend(url: string, key: string): Backend {
       const { error } = await db.from('sections').insert(sections.map((s) => ({ kitchen_id: kitchenId, name: tidy(s.name), color: s.color })));
       if (error) fail(error, error.code === '23505' ? 'section-exists' : 'unknown');
     },
+    async changeSection(sectionId, { name, color }) {
+      const { error } = await db.from('sections').update({ name: tidy(name), color }).eq('id', sectionId).select('id').single();
+      if (error) fail(error, error.code === '23505' ? 'section-exists' : 'unknown');
+    },
+    async orderSections(kitchenId, sectionIds) {
+      check(await db.rpc('order_sections', { kitchen: kitchenId, section_ids: sectionIds }));
+    },
     async removeSection(sectionId) {
       check(await db.from('sections').delete().eq('id', sectionId));
     },

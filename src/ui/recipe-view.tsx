@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { amountText, countOf, heatOf } from '../data/recipes';
-import type { Credit, RecipeDraft } from '../data/types';
+import type { Credit, Ingredient, RecipeDraft } from '../data/types';
+import { piecesOf, usedIn } from '../data/uses';
 import { color } from '../theme';
 import { Icon, measureIcon, type IconName } from './art';
 import { Text, Title } from './kit';
@@ -63,14 +64,28 @@ export function Ingredients({ recipe }: { recipe: RecipeDraft }) {
   );
 }
 
-export function Steps({ steps }: { steps: string[] }) {
+export function Steps({ steps, ingredients }: { steps: string[]; ingredients: Ingredient[] }) {
+  const read = useMemo(() => steps.map((step) => { const pieces = piecesOf(step, ingredients); return { pieces, uses: usedIn(pieces).map((n) => ingredients[n]!) }; }), [steps, ingredients]);
+  const withAmount = (x: Ingredient) => [x.name, amountText(x)].filter(Boolean).join(', ');
   return (
     <Part is="steps" aside={steps.length ? countOf(steps.length, 'step') : undefined}>
       {steps.length === 0 && <Text size={18} style={styles.none}>No steps yet.</Text>}
       {steps.map((step, n) => (
-        <View key={n} accessible accessibilityLabel={`Step ${n + 1}. ${step}`} style={[styles.line, styles.step, n > 0 && styles.rule]}>
+        <View key={n} accessible accessibilityLabel={[`Step ${n + 1}. ${step}`, read[n]!.uses.length > 0 && `You’ll need: ${read[n]!.uses.map(withAmount).join('; ')}`].filter(Boolean).join(' ')} style={[styles.line, styles.step, n > 0 && styles.rule]}>
           <View style={styles.number}><Title size={17} accessibilityRole="text" maxFontSizeMultiplier={1.4}>{n + 1}</Title></View>
-          <Text size={18} style={styles.words}>{step}</Text>
+          <View style={styles.words}>
+            <Text size={18}>{read[n]!.pieces.map((p, i) => (p.uses === null ? p.text : <Text key={i} size={18} weight="heavy" style={styles.used}>{p.text}</Text>))}</Text>
+            {read[n]!.uses.length > 0 && (
+              <View style={styles.needs}>
+                {read[n]!.uses.map((x, i) => (
+                  <View key={i} style={styles.need}>
+                    <Icon name={measureIcon[x.measure]} size={18} tint={color.deepSage} />
+                    <Text size={15} weight="heavy" style={{ flexShrink: 1 }}>{x.name}{amountText(x) ? <Text size={15} weight="bold" tint={color.deepSage}>  {amountText(x)}</Text> : null}</Text>
+                  </View>
+                ))}
+              </View>
+            )}
+          </View>
         </View>
       ))}
     </Part>
@@ -88,5 +103,8 @@ const styles = StyleSheet.create({
   rule: { borderTopWidth: 1, borderTopColor: color.line },
   step: { alignItems: 'flex-start', gap: 14, paddingVertical: 12 },
   number: { minWidth: 36, minHeight: 36, borderRadius: 18, backgroundColor: color.peach, alignItems: 'center', justifyContent: 'center' },
-  words: { flex: 1, paddingTop: 5 },
+  words: { flex: 1, paddingTop: 5, gap: 10 },
+  used: { backgroundColor: color.peach },
+  needs: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  need: { maxWidth: '100%', minHeight: 32, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 16, backgroundColor: color.pale, flexDirection: 'row', alignItems: 'center', gap: 6 },
 });

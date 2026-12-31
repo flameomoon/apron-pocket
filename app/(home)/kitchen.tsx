@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { countOf } from '../../src/data/recipes';
 import { withColors } from '../../src/data/sections';
@@ -10,13 +10,16 @@ import { color } from '../../src/theme';
 import { Logo } from '../../src/ui/art';
 import { Button, FolderLabel, Notice, Pill, RoundButton, Text, TextLink, Title } from '../../src/ui/kit';
 import { CantDecideCard } from '../../src/ui/deciding';
+import { Face } from '../../src/ui/face';
+import { KitchenPeople } from '../../src/ui/kitchen-people';
 import { DishCard } from '../../src/ui/dish-card';
 import { NAV_SPACE } from '../../src/ui/nav';
 import { SectionStrip } from '../../src/ui/section-strip';
 import { words } from '../../src/ui/words';
 
 export default function KitchenScreen() {
-  const kitchen = useSession().kitchen!;
+  const { person, ...session } = useSession();
+  const kitchen = session.kitchen!;
   const inset = useSafeAreaInsets();
   const fresh = kitchen.sections.length === 0 && kitchen.recipes.length === 0;
   const top = Math.max(inset.top, 20) + 8;
@@ -27,10 +30,12 @@ export default function KitchenScreen() {
   const dishes = section ? kitchen.recipes.filter((r) => r.sectionIds.includes(section.id)) : kitchen.recipes;
   const settings = (
     <View style={[styles.settings, { top }]}>
-      <RoundButton icon="person" label="You and settings" fill={color.cream} onPress={() => router.push('/settings')} />
+      {person!.photo ? (
+        <Pressable accessibilityRole="button" accessibilityLabel="You and settings" onPress={() => router.push('/settings')} style={styles.me}><Face name={person!.name} photo={person!.photo} size={42} /></Pressable>
+      ) : <RoundButton icon="person" label="You and settings" fill={color.cream} onPress={() => router.push('/settings')} />}
       <View style={{ flexDirection: 'row', gap: 10 }}>
         {!fresh && <RoundButton icon="search" label="Search our recipes" fill={color.cream} onPress={() => router.push('/search')} />}
-        <RoundButton icon="dots" label="Share our kitchen" fill={color.cream} onPress={() => router.push('/share')} />
+        <RoundButton icon="dots" label="Our kitchen: edit or share" fill={color.cream} onPress={() => router.push('/share')} />
       </View>
     </View>
   );
@@ -56,13 +61,18 @@ export default function KitchenScreen() {
               <View style={styles.green}>
                 <View style={[styles.names, { paddingTop: top + 60 }]}>
                   <Title size={27} tint={color.paper}>{kitchen.name}</Title>
-                  <Text size={19} weight="bold" tint={color.paper}>What’s for dinner?</Text>
+                  <View style={styles.dinner}>
+                    <Text size={19} weight="bold" tint={color.paper}>What’s for dinner?</Text>
+                    <KitchenPeople />
+                  </View>
                 </View>
                 <SectionStrip sections={kitchen.sections} picked={section?.id ?? null} onPick={setPicked} />
               </View>
               {settings}
               <View style={styles.count}>
-                <Text size={18} weight="heavy" accessibilityLiveRegion="polite">{dishes.length ? countOf(dishes.length) : ''}</Text>
+                {!section && dishes.length > 1
+                  ? <TextLink label={`See all ${countOf(dishes.length)}`} onPress={() => router.push('/all-recipes')} />
+                  : <Text size={18} weight="heavy" accessibilityLiveRegion="polite">{dishes.length ? countOf(dishes.length) : ''}</Text>}
                 <TextLink label="See all sections" onPress={() => router.push('/sections')} />
               </View>
               {!section && kitchen.recipes.length > 1 && <CantDecideCard />}
@@ -113,6 +123,8 @@ const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: color.cream },
   green: { backgroundColor: color.sage },
   names: { paddingHorizontal: 20, paddingBottom: 18, gap: 4 },
+  dinner: { minHeight: 38, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  me: { width: 46, height: 46, borderRadius: 23, backgroundColor: color.cream, alignItems: 'center', justifyContent: 'center' },
   freshTitle: { textAlign: 'center', paddingHorizontal: 66, paddingTop: 6 },
   logo: { alignItems: 'center', paddingVertical: 8 },
   settings: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between' },

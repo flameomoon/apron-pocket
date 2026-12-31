@@ -5,9 +5,9 @@ export const QUICK_MINUTES = 30;
 const WEEK = 7 * 86_400_000;
 
 /** What can come out of the pocket. */
-export type PocketOf = { quick?: boolean; sectionId?: string };
-export const inPocket = (kitchen: Kitchen, { quick, sectionId }: PocketOf) => kitchen.recipes.filter(
-  (r) => (!quick || (r.total !== null && r.total < QUICK_MINUTES)) && (!sectionId || r.sectionIds.includes(sectionId)),
+export type PocketOf = { quick?: boolean; /** Any of these sections. None picked means every recipe. */ sectionIds?: string[] };
+export const inPocket = (kitchen: Kitchen, { quick, sectionIds = [] }: PocketOf) => kitchen.recipes.filter(
+  (r) => (!quick || (r.total !== null && r.total < QUICK_MINUTES)) && (!sectionIds.length || r.sectionIds.some((id) => sectionIds.includes(id))),
 );
 
 /** Everything about a decision, before each side is hidden from the other. The database keeps the same thing. */

@@ -3,17 +3,27 @@ import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { Image, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { cropOf } from '../data/crop';
 import type { SectionColor } from '../data/types';
 import { color, folder } from '../theme';
 import { Icon, QuietPocket, type IconName } from './art';
+import { CropPhoto } from './crop-photo';
 import { Button, FolderLabel, Notice, Text } from './kit';
 
 const LONGEST = 1000;
 
-/** A small copy of the picture. Making the copy also drops where and when it was taken. */
-async function shrink({ uri, width, height }: ImagePicker.ImagePickerAsset): Promise<string> {
+/** Big enough to zoom into, and turned the right way up. */
+async function toCrop({ uri, width, height }: ImagePicker.ImagePickerAsset) {
   const work = ImageManipulator.manipulate(uri);
-  if (Math.max(width, height) > LONGEST) work.resize(width >= height ? { width: LONGEST } : { height: LONGEST });
+  if (Math.max(width, height) > LONGEST * 3) work.resize(width >= height ? { width: LONGEST * 3 } : { height: LONGEST * 3 });
+  const saved = await (await work.renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: 0.9 });
+  return { uri: saved.uri, photo: { width: saved.width, height: saved.height } };
+}
+
+/** A small copy of the part they chose. Making the copy also drops where and when it was taken. */
+async function cut(uri: string, part: ReturnType<typeof cropOf>): Promise<string> {
+  const work = ImageManipulator.manipulate(uri).crop(part);
+  if (Math.max(part.width, part.height) > LONGEST) work.resize(part.width >= part.height ? { width: LONGEST } : { height: LONGEST });
   const saved = await (await work.renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: 0.7, base64: true });
   if (!saved.base64) throw new Error('no picture came back');
   return `data:image/jpeg;base64,${saved.base64.replace(/^data:[^,]*,/, '')}`;
@@ -53,10 +63,11 @@ export function PhotoTile({ photo, onPress }: { photo: string | null; onPress():
 }
 
 /** Slides over a screen. Render it last, outside anything that scrolls. */
-export function PhotoSheet({ title = 'Dish photo', photo, onChange, onClose }: { title?: string; photo: string | null; onChange(photo: string | null): void; onClose(): void }) {
+export function PhotoSheet({ title = 'Dish photo', shape = 'header', photo, onChange, onClose }: { title?: string; /** Where the photo will be shown. */ shape?: 'header' | 'round'; photo: string | null; onChange(photo: string | null): void; onClose(): void }) {
   const inset = useSafeAreaInsets();
   const [busy, setBusy] = useState(false);
   const [trouble, setTrouble] = useState<'camera' | 'picture' | null>(null);
+  const [picked, setPicked] = useState<Awaited<ReturnType<typeof toCrop>> | null>(null);
   const pick = async (from: 'camera' | 'library') => {
     if (busy) return;
     setBusy(true);
@@ -66,9 +77,16 @@ export function PhotoSheet({ title = 'Dish photo', photo, onChange, onClose }: {
       const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 1 };
       const result = await (from === 'camera' ? ImagePicker.launchCameraAsync(options) : ImagePicker.launchImageLibraryAsync(options));
       if (result.canceled || !result.assets[0]) return;
-      onChange(await shrink(result.assets[0]));
-      onClose();
+      setPicked(await toCrop(result.assets[0]));
     } catch { setTrouble('picture'); } finally { setBusy(false); }
+  };
+  const use = async (part: ReturnType<typeof cropOf>) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      onChange(await cut(picked!.uri, part));
+      onClose();
+    } catch { setPicked(null); setTrouble('picture'); } finally { setBusy(false); }
   };
   const row = (label: string, icon: IconName, onPress: () => void) => (
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: busy }} disabled={busy} onPress={onPress} style={[styles.row, busy && { opacity: 0.6 }]}>
@@ -76,6 +94,14 @@ export function PhotoSheet({ title = 'Dish photo', photo, onChange, onClose }: {
       <Text size={18} weight="heavy" style={{ flexShrink: 1 }}>{label}</Text>
     </Pressable>
   );
+  if (picked) {
+    return (
+      <View style={[styles.over, { justifyContent: 'flex-end' }]} accessibilityViewIsModal>
+        <CropPhoto {...picked} shape={shape} busy={busy} onDone={use} onCancel={() => setPicked(null)} />
+        <View style={{ height: Math.max(inset.bottom, 24), backgroundColor: color.cream }} />
+      </View>
+    );
+  }
   return (
     <View style={styles.over} accessibilityViewIsModal>
       <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={{ flex: 1 }} />

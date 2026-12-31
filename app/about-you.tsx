@@ -43,7 +43,7 @@ export default function AboutYou() {
         </View>
         <Field label="Your name" value={name} onChangeText={setName} autoComplete="name" textContentType="name" maxLength={PERSON_NAME_MAX} />
       </Screen>
-      {picking && <PhotoSheet title="Your photo" photo={photo} onChange={setPhoto} onClose={() => setPicking(false)} />}
+      {picking && <PhotoSheet title="Your photo" shape="round" photo={photo} onChange={setPhoto} onClose={() => setPicking(false)} />}
     </>
   );
 }

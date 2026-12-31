@@ -17,22 +17,23 @@ export default function Settings() {
   const open = (how: () => Promise<unknown>, otherwise: string) => { setStuck(null); how().catch(() => setStuck(otherwise)); };
   const page = (url: string) => open(() => WebBrowser.openBrowserAsync(url), `That page didn’t open. You can find it at ${url.replace('https://', '')}`);
   const home = kitchen ? '/kitchen' : visiting.length ? '/friends' : '/name-kitchen';
-  const row = (label: string, onPress: () => void, value?: string, last?: boolean) => (
+  const row = (label: string, onPress: () => void, value?: string, last?: boolean, tint: string = color.forest) => (
     <Pressable accessibilityRole="button" accessibilityLabel={value ? `${label}, ${value}` : label} disabled={busy} onPress={onPress} style={[styles.row, !last && styles.rule]}>
-      <Text size={18} weight="heavy">{label}</Text>
+      <Text size={18} weight="heavy" tint={tint}>{label}</Text>
       {value && <Text size={16} tint={color.deepSage} style={styles.value}>{value}</Text>}
       {!value && <View style={{ flex: 1 }} />}
-      <Icon name="next" size={20} />
+      <Icon name="next" size={20} tint={tint} />
     </Pressable>
   );
   return (
     <Screen title="Settings" back={() => goBack(home)} tab="You">
-      <Pressable accessibilityRole="button" accessibilityLabel={`${person!.name || 'You'}, photo and name`} disabled={busy} onPress={() => router.push('/about-you')}>
+      <Pressable accessibilityRole="button" accessibilityLabel={[person!.name || 'You', person!.email, 'photo and name'].filter(Boolean).join(', ')} disabled={busy} onPress={() => router.push('/about-you')}>
       <Card style={styles.me}>
         <Face name={person!.name} photo={person!.photo} size={56} />
         <View style={{ flex: 1 }}>
           <Text size={20} weight="heavy">{person!.name || 'You'}</Text>
-          <Text size={16} tint={color.deepSage}>{person!.email}</Text>
+          {/* Long addresses shrink a little to stay on one line. */}
+          <Text size={14} tint={color.deepSage} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} ellipsizeMode="middle">{person!.email}</Text>
           <Text size={16} tint={color.deepSage}>Photo and name</Text>
         </View>
         <Icon name="next" size={20} />
@@ -42,7 +43,7 @@ export default function Settings() {
       <Card>
         {kitchen ? (
           <>
-            {row('Name', () => router.push('/name-kitchen'), kitchen.name)}
+            {row('Edit', () => router.push('/edit-kitchen'), kitchen.name)}
             {row('Who’s in it', () => router.push('/who'))}
             {row('Sections', () => router.push('/sections'), String(kitchen.sections.length), true)}
           </>
@@ -52,7 +53,7 @@ export default function Settings() {
       {problem && <Notice>{words[problem]}</Notice>}
       <Card>
         {row(busy ? 'Signing out…' : 'Sign out', () => run(async () => { await backend.signOut(); await refresh(); }))}
-        {row('Delete my account', () => router.push('/delete-account'), undefined, true)}
+        {row('Delete my account', () => router.push('/delete-account'), undefined, true, color.red)}
       </Card>
       <Text size={18} weight="heavy" accessibilityRole="header">Help and privacy</Text>
       {/* Above the rows, because below them it can be off the screen. */}

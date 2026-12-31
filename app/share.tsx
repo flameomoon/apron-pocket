@@ -22,9 +22,10 @@ export default function Share() {
     <View style={styles.fill}>
       <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => goBack('/kitchen')} style={[styles.shade, { minHeight: Math.max(inset.top, 20) + 44 }]} />
       <View style={styles.sheet} accessibilityViewIsModal>
-        <FolderLabel>Share</FolderLabel>
+        <FolderLabel>Our kitchen</FolderLabel>
         <ScrollView style={styles.page} contentContainerStyle={[styles.body, { paddingBottom: Math.max(inset.bottom, 24) }]} bounces={false}>
           <Title>{kitchen.name}</Title>
+          {choice('Edit our kitchen', 'Its name and sections', 'pencil', '#B4C8C9', '/edit-kitchen')}
           {choice('Invite someone', LATER ? 'To cook with you, or just look' : 'To cook with you', 'mail', color.peach, '/invite')}
           {choice('Who’s in it', LATER ? 'See your cooks and guests' : 'See who cooks here', 'friends', color.pale, '/who')}
         </ScrollView>

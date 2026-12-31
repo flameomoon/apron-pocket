@@ -57,11 +57,11 @@ it('goes with the first person when the other is happy with either, whoever answ
   expect(choose(choose(t, 'first', t.cards[0]), 'second', null).kept).toBe(0);
 });
 
-it('picks from everything, quick ones, or one section', () => {
+it('picks from everything, quick ones, or any of the sections picked', () => {
   const r = (id: string, total: number | null, sectionIds: string[] = []) => ({ id, total, sectionIds }) as Recipe;
-  const kitchen = { recipes: [r('a', 20), r('b', 30, ['s']), r('c', null, ['s'])] } as Kitchen;
+  const kitchen = { recipes: [r('a', 20), r('b', 30, ['s']), r('c', null, ['s']), r('d', 10, ['t', 's'])] } as Kitchen;
   const names = (of: Parameters<typeof inPocket>[1]) => inPocket(kitchen, of).map((x) => x.id).join('');
-  expect([names({}), names({ quick: true }), names({ sectionId: 's' })]).toEqual(['abc', 'a', 'bc']);
+  expect([names({}), names({ quick: true }), names({ sectionIds: ['s'] }), names({ sectionIds: ['t'] }), names({ sectionIds: ['t', 's'], quick: true }), names({ sectionIds: [] })]).toEqual(['abcd', 'ad', 'bcd', 'd', 'd', 'abcd']);
 });
 
 it('leaves out details nobody gave', () => {

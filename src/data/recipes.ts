@@ -41,13 +41,21 @@ export function amountText({ amount, measure }: Ingredient): string {
   return tidy(`${amount} ${isMany(amount) ? unit.many : unit.one}`);
 }
 
+export type Order = 'name' | 'new' | 'quick';
+/** Recipes with no time given go last when the quickest come first. Ties go by name. */
+export const inOrder = (recipes: Recipe[], order: Order) => [...recipes].sort((a, b) => (
+  order === 'new' ? b.addedAt.localeCompare(a.addedAt) : order === 'quick' ? (a.total ?? Infinity) - (b.total ?? Infinity) || 0 : 0
+) || a.name.localeCompare(b.name));
+
 /** The form holds plain text, so half-typed numbers and empty rows are fine until it is saved. */
 export type RecipeForm = {
   name: string; total: string; prep: string; serves: string;
   stove: boolean; oven: boolean; pots: string; ovenF: string;
-  ingredients: Ingredient[]; steps: string[]; photo: string | null;
+  ingredients: FormIngredient[]; steps: string[]; photo: string | null;
 };
-export const emptyIngredient = (): Ingredient => ({ name: '', amount: '', measure: 'cup' });
+/** The measure is null until one is picked. */
+export type FormIngredient = Omit<Ingredient, 'measure'> & { measure: Measure | null };
+export const emptyIngredient = (): FormIngredient => ({ name: '', amount: '', measure: null });
 export const emptyForm = (): RecipeForm => ({
   name: '', total: '', prep: '', serves: '', stove: false, oven: false, pots: '', ovenF: '',
   ingredients: [emptyIngredient(), emptyIngredient(), emptyIngredient()], steps: ['', ''], photo: null,
@@ -72,7 +80,8 @@ export function fromForm(f: RecipeForm, credit: RecipeDraft['credit']): RecipeDr
     stove: f.stove, oven: f.oven,
     // Details for a switched-off stove or oven are dropped, because the form no longer shows them.
     pots: f.stove ? tidy(f.pots) : '', ovenF: f.oven ? counted(f.ovenF) : null,
-    ingredients: f.ingredients.map((i) => ({ ...i, name: tidy(i.name), amount: tidy(i.amount) })).filter((i) => i.name),
+    // With no measure picked, the amount stands by itself, like "2" eggs.
+    ingredients: f.ingredients.map((i) => ({ name: tidy(i.name), amount: tidy(i.amount), measure: i.measure ?? 'whole' as const })).filter((i) => i.name),
     steps: f.steps.map((s) => s.trim()).filter(Boolean),
     credit, photo: f.photo,
   };
