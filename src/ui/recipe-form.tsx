@@ -37,8 +37,8 @@ export function RecipeForm({ title, form, onChange, credit, saveLabel, into, onS
   // A picture can arrive a moment after it's picked, so changes build on the newest form, not the one on screen back then.
   const latest = useRef(form);
   latest.current = form;
-  const set = (change: Partial<Form>) => { setMissing(null); onChange({ ...latest.current, ...change }); };
-  const setIngredient = (n: number, change: Partial<FormIngredient>) => set({ ingredients: form.ingredients.map((x, i) => (i === n ? { ...x, ...change } : x)) });
+  const set = (change: Partial<Form>) => { setMissing(null); latest.current = { ...latest.current, ...change }; onChange(latest.current); };
+  const setIngredient = (n: number, change: Partial<FormIngredient>) => set({ ingredients: latest.current.ingredients.map((x, i) => (i === n ? { ...x, ...change } : x)) });
   // "Next" on the keyboard goes to the box after this one, and past the last one it adds a row.
   const boxes = useRef<Record<string, ComponentRef<typeof TextInput> | null>>({});
   const wanted = useRef<string | null>(null);
@@ -131,7 +131,7 @@ export function RecipeForm({ title, form, onChange, credit, saveLabel, into, onS
             <View key={n} style={styles.step}>
               <PlainField
                 label={`Step ${n + 1}`} {...box(`step-${n}`)} multiline blurOnSubmit maxLength={STEP_MAX} value={step} style={{ flex: 1 }}
-                onChangeText={(t) => set({ steps: form.steps.map((s, i) => (i === n ? t : s)) })}
+                onChangeText={(t) => set({ steps: latest.current.steps.map((s, i) => (i === n ? t : s)) })}
               />
               <Remove label={`Remove step ${n + 1}`} onPress={() => set({ steps: form.steps.filter((_, i) => i !== n) })} />
             </View>
