@@ -1,4 +1,4 @@
-import { useState, type ComponentRef, type ReactElement, type ReactNode, type Ref } from 'react';
+import { createContext, useContext, useMemo, useRef, useState, type ComponentRef, type ReactElement, type ReactNode, type Ref } from 'react';
 import {
   Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text as RNText, TextInput, View,
   type LayoutChangeEvent, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
@@ -74,15 +74,51 @@ function Seam({ w, h }: { w: number; h: number }) {
   );
 }
 
+/** Scrolls the page so the box being typed in stays clear of the keyboard. iPhones only do this by themselves for one-line boxes. */
+const KeepInView = createContext<(box: ComponentRef<typeof View> | null) => void>(() => {});
+const ROOM = 20;
+
+function useKeepInView() {
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const content = useRef<ComponentRef<typeof View>>(null);
+  const at = useRef({ y: 0, height: 0 });
+  const box = useRef<ComponentRef<typeof View> | null>(null);
+  return useMemo(() => {
+    const show = () => box.current && content.current && box.current.measureLayout(content.current, (_x, top, _w, h) => {
+      const { y, height } = at.current;
+      const bottom = top + h + ROOM;
+      if (bottom > y + height) scroller.current?.scrollTo({ y: bottom - height, animated: true });
+      // A box taller than the space left keeps its last line in view.
+      else if (top - ROOM < y && h + 2 * ROOM <= height) scroller.current?.scrollTo({ y: Math.max(0, top - ROOM), animated: true });
+    });
+    return {
+      keep: (next: ComponentRef<typeof View> | null) => { box.current = next; if (next) requestAnimationFrame(show); },
+      props: {
+        ref: scroller, innerViewRef: content, scrollEventThrottle: 16,
+        onScroll: (e: { nativeEvent: { contentOffset: { y: number } } }) => { at.current.y = e.nativeEvent.contentOffset.y; },
+        // The keyboard coming up makes the page shorter.
+        onLayout: (e: LayoutChangeEvent) => {
+          const { height } = e.nativeEvent.layout;
+          const shorter = height < at.current.height;
+          at.current.height = height;
+          if (shorter) requestAnimationFrame(show);
+        },
+      },
+    };
+  }, []);
+}
+
 /** Green header, cream page, buttons at the bottom. Everything scrolls, so nothing is cut off at large text sizes. */
 export function Screen({ title, back, tab, header, hero, children, footer }: {
   title?: string; back?: () => void; tab: string | ReactElement; header?: ReactNode; hero?: ReactNode; children?: ReactNode; footer?: ReactNode;
 }) {
   const inset = useSafeAreaInsets();
   const [tabs, setTabs] = useState({ w: 0, y: 0 });
+  const inView = useKeepInView();
   return (
+    <KeepInView value={inView.keep}>
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.fill}>
-      <ScrollView style={styles.fill} contentContainerStyle={styles.grow} keyboardShouldPersistTaps="handled" bounces={false}>
+      <ScrollView {...inView.props} style={styles.fill} contentContainerStyle={styles.grow} keyboardShouldPersistTaps="handled" bounces={false}>
         {hero}
         <View style={[styles.header, hero ? styles.headerUnderHero : { paddingTop: Math.max(inset.top, 20) + 8 }]}>
           {hero && tabs.y > 0 && <Seam w={tabs.w} h={tabs.y} />}
@@ -99,6 +135,7 @@ export function Screen({ title, back, tab, header, hero, children, footer }: {
         {footer && <View style={[styles.footer, { paddingBottom: Math.max(inset.bottom, 22) }]}>{footer}</View>}
       </ScrollView>
     </KeyboardAvoidingView>
+    </KeepInView>
   );
 }
 
@@ -124,15 +161,18 @@ export function Field({ label, plain, right, style, ...props }: TextInputProps &
 /** The rounder box with its label above, used only on the recipe forms. */
 export function PlainField({ label, on = 'page', center, unit, hideLabel, style, ...props }: TextInputProps & { ref?: Ref<ComponentRef<typeof TextInput>>; label: string; on?: 'green' | 'page'; center?: boolean; unit?: string; hideLabel?: boolean }) {
   const [focused, setFocused] = useState(false);
+  const keep = useContext(KeepInView);
+  const whole = useRef<ComponentRef<typeof View>>(null);
   return (
-    <View style={style as StyleProp<ViewStyle>}>
+    <View ref={whole} style={style as StyleProp<ViewStyle>}>
       {!hideLabel && <Text weight="bold" tint={on === 'green' ? color.paper : color.forest} size={on === 'green' ? 19 : 16} aria-hidden importantForAccessibility="no" style={styles.plainLabel}>{label}</Text>}
       <View style={[styles.plainBox, { backgroundColor: on === 'green' ? color.paper : color.pale, borderColor: focused ? color.forest : 'transparent' }]}>
         <TextInput
           accessibilityLabel={label} placeholderTextColor={color.deepSage} selectionColor={color.deepSage}
           {...props}
-          onFocus={(e) => { setFocused(true); props.onFocus?.(e); }}
+          onFocus={(e) => { setFocused(true); keep(whole.current); props.onFocus?.(e); }}
           onBlur={(e) => { setFocused(false); props.onBlur?.(e); }}
+          onContentSizeChange={props.multiline && focused ? () => keep(whole.current) : undefined}
           style={[styles.plainInput, center && { textAlign: 'center', paddingHorizontal: 4 }, props.multiline && { minHeight: 76, textAlignVertical: 'top' }]}
         />
         {unit && <Text weight="bold" aria-hidden style={{ paddingRight: 14 }}>{unit}</Text>}
